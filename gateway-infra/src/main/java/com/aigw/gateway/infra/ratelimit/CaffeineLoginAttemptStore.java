@@ -17,6 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class CaffeineLoginAttemptStore implements LoginAttemptStore {
 
+    private static final long MAX_ENTRIES = 50_000L;
+
     private final Cache<String, AtomicInteger> failures;
     private final int maxFailures;
 
@@ -24,7 +26,7 @@ public class CaffeineLoginAttemptStore implements LoginAttemptStore {
         this.maxFailures = properties.getRateLimit().getLoginFailMax();
         this.failures = Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofMinutes(properties.getRateLimit().getLoginLockMinutes()))
-                .maximumSize(50_000)
+                .maximumSize(MAX_ENTRIES)
                 .build();
     }
 

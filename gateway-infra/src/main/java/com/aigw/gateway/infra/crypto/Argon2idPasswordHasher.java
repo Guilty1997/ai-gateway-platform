@@ -3,11 +3,11 @@ package com.aigw.gateway.infra.crypto;
 import com.aigw.gateway.core.port.PasswordHasher;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 /**
  * 密码哈希实现（PBKDF2WithHmacSHA256，纯 JDK，无第三方许可风险）。
