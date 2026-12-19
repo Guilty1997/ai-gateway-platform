@@ -4,7 +4,8 @@ import com.aigw.gateway.core.model.ModelTurnResult;
 
 /**
  * 一次流式模型调用：后台订阅上游并聚合结果；{@code await} 阻塞等待完成。
- * 实现必须在所有终止路径（完成/错误/cancel/中断）释放等待 latch，{@code cancel} 幂等且不阻塞。
+ * 实现必须在所有终止路径（完成/错误/cancel/中断）释放等待 latch，
+ * {@code cancel} 幂等且不阻塞。
  */
 public interface ModelStream extends AutoCloseable {
 

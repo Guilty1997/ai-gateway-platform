@@ -9,13 +9,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Filter 阶段统一 JSON 错误输出（Web 适配器；不放在 gateway-common 以保持 common 无 Web 依赖）。
+ * Filter 阶段统一 JSON 错误输出（Web 适配器；
+ * 不放在 gateway-common 以保持 common 无 Web 依赖）。
  */
 public final class ErrorResponseWriter {
 
     private ErrorResponseWriter() {
     }
 
+    /** Filter 统一错误响应体：{code,message,requestId}，字段只增不改。 */
     public record ErrorBody(String code, String message, String requestId) {
     }
 

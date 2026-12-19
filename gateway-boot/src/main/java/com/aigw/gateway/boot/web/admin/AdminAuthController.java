@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-/** 管理端认证接口：登录、登出、会话查询。 */
+/** 管理端认证接口：登录、登出、会话查询与修改密码。 */
 @RestController
 @RequestMapping("/admin/auth")
 public class AdminAuthController {
@@ -32,9 +32,11 @@ public class AdminAuthController {
         this.sessions = sessions;
     }
 
+    /** 登录请求：username 与明文 password。 */
     public record LoginRequest(String username, String password) {
     }
 
+    /** 改密请求：旧密码 oldPassword 与新密码 newPassword。 */
     public record ChangePasswordRequest(String oldPassword, String newPassword) {
     }
 

@@ -27,11 +27,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
- * 业务请求预检领域服务（预检 9 步，详细设计 §6.2 / 需求 5.1）。
+ * 业务请求预检领域服务：认证阶段不依赖 body 语义，语义阶段在验签通过后才解析 body。
  *
- * <p>分两阶段：{@link #authenticate} 完成不依赖 body 语义的步骤（IP 限流、头格式、应用、
- * 时间戳、验签、白名单）；{@link #precheck} 在验签通过后解析 body，完成字段语义、
- * agent/model/授权、应用限流、requestId/requestHash。P1 最小闭环不含流式并发许可（P2 接入）。
+ * <p>{@link #authenticate} 完成 IP 限流、头格式、应用查询、时间戳、验签、白名单；
+ * {@link #precheck} 完成字段语义、agent/model/授权、应用限流、requestId/requestHash。
+ * P1 最小闭环不含流式并发许可（P2 接入）。
  */
 public final class ChatPrecheckService {
 
@@ -69,8 +69,9 @@ public final class ChatPrecheckService {
     }
 
     /**
-     * 认证阶段（预检第 1–6 步）：IP 限流、头格式、应用查询、时间戳、验签、IP 白名单。
-     * 不解析 body 语义，签名校验覆盖传入的原始字节。
+     * 认证阶段：IP 限流、头格式、应用查询、时间戳、验签、IP 白名单。
+     * 不解析 body 语义，签名校验覆盖传入的原始字节，
+     * 保证验签与 Controller 看到同一份内容。
      */
     public AuthenticatedApp authenticate(String sourceIp, AppAuthHeaders headers, String method, String path,
                                          byte[] rawBody, long nowMs) {
@@ -92,8 +93,8 @@ public final class ChatPrecheckService {
     }
 
     /**
-     * 语义阶段（预检第 7–10 步）：字段语义、agent/model 状态、授权、应用限流、
-     * requestId/requestHash。nonce 已在认证阶段消耗（验签通过后，见 §6.2 注）。
+     * 语义阶段：字段语义、agent/model 状态、授权、应用限流、requestId/requestHash。
+     * nonce 已在认证阶段（验签通过后）消耗，未授权请求不会污染去重缓存。
      */
     public PrecheckResult precheck(AuthenticatedApp auth, ChatRequest request) {
         long agentId = validateAgentId(request.agentId());
@@ -162,7 +163,7 @@ public final class ChatPrecheckService {
         }
     }
 
-    /** request_hash：规范化字段按固定顺序拼接后 SHA-256（需求 5.2.1）。 */
+    /** request_hash：规范化字段按固定顺序拼接后 SHA-256，用于幂等请求内容比对。 */
     private static String requestHash(ChatRequest request, String openId, long agentId) {
         String normalized = String.join("|",
                 openId,

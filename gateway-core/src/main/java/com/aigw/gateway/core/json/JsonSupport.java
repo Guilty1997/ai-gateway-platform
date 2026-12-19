@@ -8,7 +8,8 @@ import tools.jackson.databind.json.JsonMapper;
  * JSON 工具统一封装（Jackson 3，包名 {@code tools.jackson.*}）。
  *
  * <p>Boot 4.2 默认 Jackson 3.1.8，Spring AI 2.1 同样基于 Jackson 3；OpenAI Java SDK 内部使用
- * Jackson 2（{@code com.fasterxml.jackson.*}），其使用范围被隔离在 SDK 内部，业务代码不直接使用 Jackson 2。
+ * Jackson 2（{@code com.fasterxml.jackson.*}），其使用范围被隔离在 SDK 内部，
+ * 业务代码不直接使用 Jackson 2。
  */
 public final class JsonSupport {
 

@@ -21,10 +21,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 后台订阅 {@code Flux<ChatResponse>} 的流式模型调用（详细设计 §7.1）。
+ * 后台订阅 {@code Flux<ChatResponse>} 的流式模型调用。
  *
- * <p>latch 在所有终止路径最多释放一次：正常完成 / onError / 取消 / 订阅失败 / 超时主动 cancel，
- * 保证 {@code cancel()} 与 {@code await()} 的等待线程都能立即唤醒。
+ * <p>latch 在所有终止路径最多释放一次：正常完成 / onError / 取消 / 订阅失败 /
+ * 超时主动 cancel，保证 {@code cancel()} 与 {@code await()} 的等待线程都能立即唤醒。
  */
 final class SpringAiModelStream implements ModelStream {
 
@@ -140,8 +140,10 @@ final class SpringAiModelStream implements ModelStream {
     }
 
     /**
-     * OpenAI 增量碎片中 id 只在首帧出现、后续帧为 null；以 call id 字符串为 key（LinkedHashMap 保序），
-     * null-id 帧归并到最近一次写入的 accumulator，新 id 新建条目，避免 hashCode 碰撞。
+     * OpenAI 增量碎片中 id 只在首帧出现、后续帧为 null；
+     * 以 call id 字符串为 key（LinkedHashMap 保序），
+     * null-id 帧归并到最近一次写入的 accumulator，
+     * 新 id 新建条目，避免 hashCode 碰撞。
      */
     private ToolCallAccumulator accumulatorFor(AssistantMessage.ToolCall call) {
         String callId = call.id();

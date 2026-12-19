@@ -18,8 +18,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * /api/ai/chat 预检 Filter（详细设计 §6.1 顺序 4）：读缓存 body → 解析头 → 认证（验签）→
- * 解析 body → 语义预检 → 成功把 {@link PrecheckResult} 与 {@link ChatRequest} 放入 request attribute；
+ * /api/ai/chat 预检 Filter：读缓存 body → 解析头 → 认证（验签）→ 解析 body → 语义预检；
+ * 成功把 {@link PrecheckResult} 与 {@link ChatRequest} 放入 request attribute，
  * 失败直接写统一 JSON。P1 最小闭环不含流式并发许可（P2 接入）。
  */
 public final class ChatPrecheckFilter extends OncePerRequestFilter {

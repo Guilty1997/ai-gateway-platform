@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
- * 模型客户端注册表与租约（详细设计 §7.2）：按 {@code modelId:configVersion} 缓存客户端，
+ * 模型客户端注册表与租约：按 {@code modelId:configVersion} 缓存客户端，
  * 配置变更只标记 retired、不打断在途请求；租约归零后关闭旧客户端。
  *
  * <p>acquire / release / onConfigChanged / closeRetired 对同一 key 的读写全部在

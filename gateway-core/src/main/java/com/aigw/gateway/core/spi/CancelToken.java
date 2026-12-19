@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 请求级取消令牌（详细设计 §5.5）：
+ * 请求级取消令牌：
  * <ul>
  *   <li>首次 {@link #cancel(CancelReason)} 生效，后续原因不覆盖；</li>
  *   <li>已注册的取消动作（模型 stream.cancel / 工具 FutureTask.cancel）立即执行；</li>
@@ -22,7 +22,12 @@ public final class CancelToken {
     private boolean sealed;
     private Thread executionThread;
 
-    /** @return true 表示本次调用首次设置取消原因 */
+    /**
+     * 首次取消生效并立即执行已注册的取消动作；重复取消或封口后调用为 no-op。
+     *
+     * @param cancelReason 取消原因，null 视为 {@link CancelReason#CLIENT_CLOSED}
+     * @return true 表示本次调用首次设置取消原因
+     */
     public boolean cancel(CancelReason cancelReason) {
         List<Runnable> toRun;
         Thread thread;
@@ -58,7 +63,9 @@ public final class CancelToken {
 
     /**
      * 注册当前正在等待的操作的取消动作；若已取消则立即执行；若已封口则忽略。
-     * 返回的句柄用于等待结束后注销。
+     *
+     * @param cancelAction 取消时执行的动作，失败不影响其余动作与线程中断
+     * @return 句柄，等待结束后关闭以注销该动作
      */
     public AutoCloseable register(Runnable cancelAction) {
         boolean runNow;

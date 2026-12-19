@@ -1,7 +1,8 @@
 package com.aigw.gateway.core.error;
 
 /**
- * 对外错误码（与需求 5.5 一一对应）。{@code code} 为字符串形式，避免前端数字精度问题。
+ * 对外错误码（冻结契约：只追加不修改已发布编码）。
+ * {@code code} 为字符串形式，避免前端数字精度问题。
  */
 public enum ErrorCode {
 

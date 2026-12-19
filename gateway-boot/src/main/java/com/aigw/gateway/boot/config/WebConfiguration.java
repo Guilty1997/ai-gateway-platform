@@ -16,7 +16,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
-/** 业务端口与管理端口的 Filter 装配（Filter 顺序见详细设计 §6.1）。 */
+/**
+ * 业务端口与管理端口的 Filter 装配（顺序冻结：端口守卫 +10 → 管理认证 +20 →
+ * 原始 body 缓存 +30 → 业务预检 +40）。注册顺序即执行顺序，
+ * 改常量会破坏预检对缓存 body 的前提。
+ */
 @Configuration
 public class WebConfiguration {
 

@@ -11,7 +11,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * AES-256-GCM 字段级加解密（详细设计 §5.3）：密文格式 {@code v1:<Base64(nonce||ciphertext||tag)>}。
+ * AES-256-GCM 字段级加解密：密文格式 {@code v1:<Base64(nonce||ciphertext||tag)>}。
  *
  * <p>AAD 使用字段上下文（如 {@code app.secret_enc}）防止密文跨字段替换；
  * nonce 每次随机 12 字节，tag 16 字节。首版密钥版本仅 v1。
@@ -29,7 +29,12 @@ public final class AesGcmCryptoService implements CryptoService {
 
     private final SecretKeySpec key;
 
-    /** @param base64Key Base64 编码的 32 字节主密钥 */
+    /**
+     * 用 Base64 编码的 32 字节主密钥初始化。
+     *
+     * @param base64Key Base64 编码的 32 字节主密钥
+     * @throws IllegalArgumentException 非法 Base64 或解码后长度不为 32 字节
+     */
     public AesGcmCryptoService(String base64Key) {
         byte[] decoded;
         try {

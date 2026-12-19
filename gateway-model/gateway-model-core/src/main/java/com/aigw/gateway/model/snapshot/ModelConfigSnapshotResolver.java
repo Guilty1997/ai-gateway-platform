@@ -10,7 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
- * 将 {@link ModelConfigRecord} 解析为执行段不可变的 {@link ModelConfigSnapshot}（详细设计 §7.2）。
+ * 将 {@link ModelConfigRecord} 解析为执行段不可变的 {@link ModelConfigSnapshot}。
  *
  * <p>version 由配置字段的稳定拼接做 SHA-256 得到，字段不包含明文 apiKey（用密文参与），
  * 因此同一配置重复解析得到相同 version，配置任一变更即产生新 version。

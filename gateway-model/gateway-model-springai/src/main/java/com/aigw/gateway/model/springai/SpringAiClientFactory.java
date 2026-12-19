@@ -14,13 +14,15 @@ import org.springframework.ai.openai.http.okhttp.SpringAiOpenAiHttpClient;
 import java.time.Duration;
 
 /**
- * 按 {@link ModelConfigSnapshot} 动态构造底层 OpenAI 兼容客户端（详细设计 §7.3）。
+ * 按 {@link ModelConfigSnapshot} 动态构造底层 OpenAI 兼容客户端。
  *
  * <p>不使用 application.yml 静态配置；每次构造显式设置连接/读取超时，
- * SDK 自身重试关闭（maxRetries=0），平台重试由 {@link SpringAiModelClient} 按 FR-MODEL-10 承担。
+ * SDK 自身重试关闭（maxRetries=0），平台重试由 {@link SpringAiModelClient} 承担，
+ * 避免两层重试叠加放大上游压力。
  *
  * <p>安全约定：{@code baseUrl} 由管理员配置，本工厂不做 SSRF 白名单校验；
- * 管理端模型连通性测试（§11.1 {@code POST /admin/models/{id}/test}）在 P5 接入时须先过 SSRF 校验。
+ * 管理端模型连通性测试（{@code POST /admin/models/{id}/test}）在 P5 接入时须先过 SSRF 校验，
+ * 注意本地 mock 端点使用 127.0.0.1，白名单需放行本地回环。
  */
 public final class SpringAiClientFactory implements ModelClientFactory {
 

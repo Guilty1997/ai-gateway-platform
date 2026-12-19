@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 启动配置校验（详细设计 §3.4）。任一条件不满足均拒绝启动，避免带病运行。
+ * 启动配置校验：任一条件不满足都拒绝启动，避免带着错误配置带病运行。
  */
 public final class PropertyValidator {
 

@@ -10,8 +10,9 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * nonce 原子消耗（详细设计 §6.5）：Caffeine 仅按 TTL 过期，绝不设 maximumSize；
- * 容量由信号量唯一把控，超限 fail-closed。并发同 nonce 只有一个成功。
+ * nonce 原子消耗：Caffeine 仅按 TTL 过期，绝不设 maximumSize；
+ * 容量由信号量唯一把控，超限 fail-closed（宁可拒绝也不过期淘汰在途 nonce）。
+ * 并发同 nonce 只有一个成功。
  */
 public final class CaffeineNonceStore implements NonceStore {
 

@@ -33,7 +33,7 @@ public record ErrorInfo(String code, int httpStatus, String message) {
         return of(ErrorCode.INTERNAL_ERROR, "请求已取消：" + (reason == null ? "CLIENT_CLOSED" : reason));
     }
 
-    /** 总超时复用 50003，message 固定为「请求处理超时」（需求 5.5）。 */
+    /** 总超时复用 50003，message 固定为「请求处理超时」，便于调用方按文案区分超时。 */
     public static ErrorInfo timeout() {
         return of(ErrorCode.INTERNAL_ERROR, "请求处理超时");
     }

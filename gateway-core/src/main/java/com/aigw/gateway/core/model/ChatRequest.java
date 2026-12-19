@@ -1,6 +1,6 @@
 package com.aigw.gateway.core.model;
 
-/** 业务请求体（POST /api/ai/chat，FR-CHAT-01）。 */
+/** 业务请求体（POST /api/ai/chat）；字段缺省值由预检与调用方按冻结契约解释。 */
 public record ChatRequest(
         String agentId,
         String message,

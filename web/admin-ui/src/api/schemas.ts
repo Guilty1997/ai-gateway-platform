@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** 与后端 §11.1 校验口径对齐：ID 字符串、数组、contextWindow > maxOutputTokens。 */
+/** 与后端管理 API 校验口径对齐：ID 字符串、数组、contextWindow > maxOutputTokens。 */
 
 export const appSchema = z.object({
   name: z.string().trim().min(1, '应用名称不能为空'),

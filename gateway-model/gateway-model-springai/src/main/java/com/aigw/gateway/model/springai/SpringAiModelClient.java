@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Spring AI 底层 {@link ChatModel} 适配器（详细设计 §7.3/§7.4）：
+ * Spring AI 底层 {@link ChatModel} 适配器：
  * 直接调用 {@code call(Prompt)} / {@code stream(Prompt)}，不经过 ChatClient advisor 工具执行链；
  * 工具只下发 JSON Schema（占位 ToolCallback 永不执行）。
  */
@@ -60,6 +60,7 @@ final class SpringAiModelClient implements ModelClient {
         this.sleeper = sleeper;
     }
 
+    /** 重试退避用的休眠抽象，测试中可替换以免真实等待。 */
     @FunctionalInterface
     interface Sleeper {
         void sleep(long millis) throws InterruptedException;

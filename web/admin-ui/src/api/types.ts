@@ -1,4 +1,7 @@
-/** §11.1 管理 API 的手写契约类型；P1 暴露 OpenAPI 后由 openapi-typescript 生成替换。所有 ID 均为 string。 */
+/**
+ * 管理 API 的手写契约类型（所有 ID 均为 string，避免 JS 大整数精度丢失）。
+ * OpenAPI 暴露后由 openapi-typescript 生成替换。
+ */
 
 export interface ApiErrorBody {
   code: string;

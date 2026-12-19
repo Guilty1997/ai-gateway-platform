@@ -1,8 +1,8 @@
 package com.aigw.gateway.core.model;
 
 /**
- * 模型配置快照：准备段从 {@code model_config} 读取并固化，
- * 整个请求生命周期只使用该快照。
+ * 模型配置快照：准备段读取模型配置后固化，整次请求只使用该快照，
+ * 避免请求中途后台改配置导致前后调用参数不一致。
  */
 public record ModelConfigSnapshot(
         long modelId,

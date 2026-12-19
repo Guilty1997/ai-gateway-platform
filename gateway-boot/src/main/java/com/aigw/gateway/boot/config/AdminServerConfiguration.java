@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 管理端口：同一 Spring 上下文/DispatcherServlet 上追加第二个 Tomcat Connector。
- * Boot 4.2 使用 {@code addAdditionalConnectors(Connector...)}（P0-0 已验证）。
+ * 管理端口：在同一个 Spring 上下文/DispatcherServlet 上追加第二个 Tomcat Connector，
+ * 使管理面与业务端口复用同一套 Bean，仅靠端口与 Filter 做隔离。
  */
 @Configuration
 public class AdminServerConfiguration {

@@ -40,8 +40,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * 管理端账号密码登录闭环集成测试（真实 Tomcat 双端口 + Filter + Cookie + CSRF）。
- * 仓储用 Mock 替代，避免测试依赖本机 PostgreSQL；Flyway 由 {@code GatewayBootSmokeTest} 之外的
- * 迁移集成测试覆盖（见 docs/版本前置验证.md）。
+ * 仓储用 Mock 替代，避免测试依赖本机 PostgreSQL；
+ * 数据库迁移由连接真实数据库的测试单独覆盖。
  */
 @SpringBootTest(classes = AiGatewayApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {

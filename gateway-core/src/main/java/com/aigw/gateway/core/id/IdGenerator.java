@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * 平台 ID 生成器：ULID / 随机串 / 十六进制串。
  *
- * <p>格式约定见详细设计 §5.2：
+ * <p>对外暴露的 ID 格式约定（前缀属于契约，改动会破坏调用方解析）：
  * <ul>
  *   <li>appId: {@code app_} + 16 位 Base62</li>
  *   <li>requestId: {@code req_} + 20 位 Base62</li>

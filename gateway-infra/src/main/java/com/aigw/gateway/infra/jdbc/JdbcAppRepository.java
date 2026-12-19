@@ -9,7 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 
-/** app 的 JDBC 实现（SQL 只在 infra.jdbc，见详细设计 §3.2）。 */
+/** app 的 JDBC 实现（SQL 仅允许出现在 infra.jdbc）。 */
 @Repository
 public class JdbcAppRepository implements AppRepository {
 

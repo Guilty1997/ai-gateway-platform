@@ -15,7 +15,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 /**
- * 模块边界约束（详细设计 §2.1 / §3.1 / §3.2 / §12）：
+ * 模块边界约束：
  * <ul>
  *   <li>顶层家族切片无循环依赖；</li>
  *   <li>core（已吸收原 common）禁止 Web/JDBC/Spring AI；</li>

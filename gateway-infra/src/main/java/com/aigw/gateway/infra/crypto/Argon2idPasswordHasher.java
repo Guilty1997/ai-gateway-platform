@@ -10,9 +10,10 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 /**
- * 密码哈希实现（PBKDF2WithHmacSHA256，纯 JDK，无第三方许可风险）。
- * 存储格式：{@code pbkdf2$<iterations>$<saltB64>$<hashB64>}。
- * 命名为 Argon2id 遵循详细设计 §4.2 对算法实现的代号约定。
+ * 密码哈希实现（PBKDF2WithHmacSHA256，纯 JDK，避免引入第三方许可风险）。
+ *
+ * <p>存储格式：{@code pbkdf2$<iterations>$<saltB64>$<hashB64>}。类名沿用 Argon2id
+ * 属历史命名，实际算法以存储格式前缀 pbkdf2 为准。
  */
 @Component
 public class Argon2idPasswordHasher implements PasswordHasher {

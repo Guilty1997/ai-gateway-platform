@@ -8,9 +8,9 @@ import java.net.UnknownHostException;
 import java.util.List;
 
 /**
- * 真实 IP 解析（详细设计 §6.4）：仅当直连对端是可信代理时才采信 X-Forwarded-For，
+ * 真实 IP 解析：仅当直连对端是可信代理时才采信 X-Forwarded-For，
  * 从右往左跳过可信 hop，取第一个不可信 hop；全部可信取最左值。
- * 解析失败 fail-closed（40001）。
+ * 解析失败 fail-closed（40001），避免伪造来源 IP 绕过白名单与限流。
  *
  * <p>不依赖 Servlet API，Web 适配由 boot 层负责。
  */

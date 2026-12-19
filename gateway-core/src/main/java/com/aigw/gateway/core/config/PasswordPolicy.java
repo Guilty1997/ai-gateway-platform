@@ -1,6 +1,8 @@
 package com.aigw.gateway.core.config;
 
-/** 管理端密码强度策略（启动校验与运行时改密共用，详细设计 §3.4 / §11.1）。 */
+/**
+ * 管理端密码强度策略：启动引导与运行时改密共用同一口径，避免两处校验规则漂移。
+ */
 public final class PasswordPolicy {
 
     public static final int MIN_LENGTH = 12;

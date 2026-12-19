@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * P0-0 技术验证：Spring AI 2.1.0 底层 ChatModel 流式 + tools schema + 原生 tool_calls（不自动执行）
+ * 技术验证：Spring AI 2.1.0 底层 ChatModel 流式 + tools schema + 原生 tool_calls（不自动执行）
  * + stream_options.include_usage + 连接/读取超时 + Jackson 3。
  */
 class SpringAiCapabilityTest {

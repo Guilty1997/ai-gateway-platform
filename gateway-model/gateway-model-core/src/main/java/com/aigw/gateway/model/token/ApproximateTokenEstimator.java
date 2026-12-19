@@ -7,20 +7,23 @@ import com.aigw.gateway.core.json.JsonSupport;
 import java.util.List;
 
 /**
- * 近似 token 估算器，公式版本冻结为 {@code approx-v1}（详细设计 §7.5）。
+ * 近似 token 估算器（版本 {@code approx-v1}，对外契约标识，勿改）。
  *
- * <p>approx-v1 公式（可复现）：
+ * <p>为什么这样估：真实 tokenizer 需引入第三方 SDK，
+ * P1 只需可复现、可测试的近似值用于预算与配额；公式冻结后不得修改
+ * （避免同一请求前后估算不一致），精度校准只能新增 approx-v2。
+ *
+ * <p>规则（可复现）：
  * <ol>
  *   <li>逐 Unicode code point 扫描：CJK 统一表意文字（U+4E00..U+9FFF）、
  *       扩展 A（U+3400..U+4DBF）、
- *       平假名/片假名（U+3040..U+30FF）、韩文（U+AC00..U+D7AF）、全角（U+FF00..U+FFEF）按 1 token/字；</li>
+ *       平假名/片假名（U+3040..U+30FF）、韩文（U+AC00..U+D7AF）、
+ *       全角（U+FF00..U+FFEF）按 1 token/字；</li>
  *   <li>其余字符按 4 字符/token，向上取整（{@code ceil(n/4)}）；</li>
  *   <li>单条文本结果至少 1 token（{@code max(1, tokens)}）；空文本返回 0；</li>
  *   <li>消息列表按每条渲染文本分别估算后求和；工具按其 schema JSON 字符串估算；</li>
  *   <li>合计结果至少 1 token（列表非空时）。</li>
  * </ol>
- *
- * <p>公式一经发布不得修改；精度校准只通过新增版本（如 approx-v2）进行。
  */
 public final class ApproximateTokenEstimator implements TokenEstimator {
 

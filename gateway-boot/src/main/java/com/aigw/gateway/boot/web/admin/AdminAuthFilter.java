@@ -24,7 +24,8 @@ import java.util.Set;
  *   <li>白名单放行（不做认证也不做 CSRF）：POST /admin/auth/login、POST /admin/auth/logout、
  *       GET /admin/auth/session；</li>
  *   <li>其余路径必须存在 AdminSession，否则 40111（统一 JSON）；</li>
- *   <li>非 GET 请求校验 {@code X-CSRF-Token} 与 Session 中 token 常量时间比较，失败 40114（403）；</li>
+ *   <li>非 GET 请求校验 {@code X-CSRF-Token} 与 Session 中 token 常量时间比较，
+ *       失败 40114（403）；</li>
  *   <li>不拦截 actuator 探针/指标；业务端口不处理（由 AdminPortGuardFilter 拒绝 404）。</li>
  * </ul>
  */
@@ -80,7 +81,7 @@ public class AdminAuthFilter implements Filter, Ordered {
             return;
         }
 
-        // 传给 Controller/后续审计：当前登录身份（operator 取 username）
+        // 写入当前登录身份，供 Controller / 后续审计取 operator
         req.setAttribute("adminSession", admin);
         chain.doFilter(request, response);
     }

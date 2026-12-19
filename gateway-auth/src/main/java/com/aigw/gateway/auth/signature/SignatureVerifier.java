@@ -12,10 +12,10 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * 业务请求签名校验（详细设计 §6.3）：canonical 固定 7 段以 {@code \n} 连接，
- * HMAC-SHA256(secret, canonical) 与 Base64 解码后的签名常量时间比较。
+ * 业务请求签名校验：canonical 固定 7 段以 {@code \n} 连接，
+ * HMAC-SHA256(secret, canonical) 与 Base64 解码后的签名常量时间比较，避免时序侧信道。
  *
- * <p>头部格式与时间戳窗口也在此校验（预检第 2/4 步的领域实现），不依赖 Servlet API。
+ * <p>头部格式与时间戳窗口也在此校验，不依赖 Servlet API。
  */
 public final class SignatureVerifier {
 
@@ -34,7 +34,12 @@ public final class SignatureVerifier {
         this.pastSkewMs = pastSkewMs;
     }
 
-    /** 校验头部格式；不合格抛 40001。 */
+    /**
+     * 校验头部格式，防止畸形头进入后续计算。
+     *
+     * @param headers 认证头
+     * @throws ApiException 头部缺失或格式非法（40001）
+     */
     public void validateHeaders(AppAuthHeaders headers) {
         if (headers == null
                 || !matches(APP_ID, headers.appId())
@@ -46,7 +51,13 @@ public final class SignatureVerifier {
         }
     }
 
-    /** 校验时间戳窗口；超出抛 40103。 */
+    /**
+     * 校验时间戳是否落在允许窗口内，防重放。
+     *
+     * @param timestamp 毫秒时间戳字符串
+     * @param nowMs     当前时间（毫秒）
+     * @throws ApiException 时间戳超出窗口（40103）
+     */
     public void validateTimestamp(String timestamp, long nowMs) {
         long ts;
         try {
@@ -72,7 +83,14 @@ public final class SignatureVerifier {
                 sha256Hex(rawBody == null ? new byte[0] : rawBody));
     }
 
-    /** 验签；签名非法 Base64 或不匹配抛 40102。 */
+    /**
+     * 校验签名：签名非法 Base64 或不匹配时拒绝。
+     *
+     * @param secret          解密后的应用 secret
+     * @param canonical       规范化签名串
+     * @param signatureBase64 Base64 编码的签名
+     * @throws ApiException 签名缺失、非法或与期望值不匹配（40102）
+     */
     public void verify(String secret, String canonical, String signatureBase64) {
         byte[] provided;
         try {

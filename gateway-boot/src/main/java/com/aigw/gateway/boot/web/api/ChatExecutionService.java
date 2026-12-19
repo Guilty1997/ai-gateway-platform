@@ -28,10 +28,12 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 
 /**
- * P1 非流式最小闭环编排（无工具、无记忆）：查 agent → 固化配置快照 → 取租约 → 预算校验 →
- * 调模型 → 写 invoke_log → 释放租约。P2 将迁移到 gateway-chat-runtime 的两段式编排。
+ * P1 非流式最小闭环编排（无工具、无记忆）：查 agent → 固化配置快照 →
+ * 取租约 → 预算校验 → 调模型 → 写 invoke_log → 释放租约。
+ * P2 将迁移到 gateway-chat-runtime 的两段式编排。
  *
- * <p>模型入参直接使用 {@link ContextBudgetService.Budget#messages()}（含系统提示词与当前轮）。
+ * <p>模型入参直接使用 {@link ContextBudgetService.Budget#messages()}
+ * （含系统提示词与当前轮）。
  */
 public final class ChatExecutionService {
 
@@ -62,7 +64,11 @@ public final class ChatExecutionService {
         this.idGenerator = idGenerator;
     }
 
-    /** 执行非流式调用并返回契约响应；失败抛 ApiException（50001）由 ControllerAdvice 输出 JSON。 */
+    /**
+     * 执行非流式调用并返回契约响应。
+     *
+     * <p>失败抛 {@link ApiException}（50001），由 ControllerAdvice 统一输出 JSON。
+     */
     public ChatResponseDto executeSync(PrecheckResult pre, String message) {
         long startNanos = System.nanoTime();
         String invocationId = idGenerator.invocationId();
@@ -118,7 +124,10 @@ public final class ChatExecutionService {
         }
     }
 
-    /** 失败日志：modelId 为失败前已解析出的模型 ID；解析前失败写 0 哨兵（见 InvokeLogEntry）。 */
+    /**
+     * 失败日志：modelId 为失败前已解析出的模型 ID；
+     * 解析前失败写 0 哨兵（见 {@link InvokeLogEntry}）。
+     */
     private void writeFailure(String invocationId, PrecheckResult pre, long modelId, String errorCode,
                               String errorMsg, long startNanos) {
         try {

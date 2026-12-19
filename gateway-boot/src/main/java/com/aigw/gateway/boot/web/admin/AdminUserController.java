@@ -35,9 +35,11 @@ public class AdminUserController {
         this.userService = userService;
     }
 
+    /** 创建用户请求：username 与明文 password。 */
     public record CreateUserRequest(String username, String password) {
     }
 
+    /** 更新用户状态请求：status 取 ENABLED 或 DISABLED。 */
     public record UpdateStatusRequest(String status) {
     }
 
@@ -48,7 +50,7 @@ public class AdminUserController {
         }
     }
 
-    /** 分页契约（详细设计 §11.1）：page 从 0 起，size 默认 20 最大 100，响应 {items,total,page,size}。 */
+    /** 分页契约：page 从 0 起，size 默认 20 最大 100，响应 {items,total,page,size}。 */
     @GetMapping
     public Map<String, Object> list(@RequestParam(required = false) Integer page,
                                     @RequestParam(required = false) Integer size) {

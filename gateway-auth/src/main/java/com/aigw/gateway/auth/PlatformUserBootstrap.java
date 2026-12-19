@@ -12,7 +12,8 @@ import org.springframework.core.annotation.Order;
 
 /**
  * 启动引导：platform_user 为空且配置了初始账号时，创建首个管理员。
- * 已有任意用户或未配置初始账号则跳过。密码由 PasswordHasher 哈希后存储，明文不落库、不进日志。
+ * 已有任意用户或未配置初始账号则跳过。
+ * 密码由 PasswordHasher 哈希后存储，明文不落库、不进日志。
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class PlatformUserBootstrap implements ApplicationRunner {

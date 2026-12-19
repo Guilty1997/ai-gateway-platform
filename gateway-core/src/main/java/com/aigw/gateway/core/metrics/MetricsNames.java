@@ -1,7 +1,9 @@
 package com.aigw.gateway.core.metrics;
 
 /**
- * 指标名称常量（Micrometer，{@code gateway_} 前缀），与详细设计 §13.2 一一对应。
+ * 指标名称常量（Micrometer，{@code gateway_} 前缀）。
+ *
+ * <p>名称是监控查询契约的一部分，改名或改标签会让现有看板与告警规则静默失效。
  */
 public final class MetricsNames {
 

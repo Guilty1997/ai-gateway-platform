@@ -22,8 +22,9 @@ import java.util.Base64;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * P0 可启动空壳冒烟测试：真实 Spring 上下文 + 第二 Tomcat Connector + AdminPortGuardFilter + Actuator。
- * 排除 DataSource/Flyway 自动配置，使测试不依赖本机 PostgreSQL（迁移测试在带 DB 的 CI/Testcontainers 中进行）。
+ * 可启动空壳冒烟测试：真实 Spring 上下文 + 第二 Tomcat Connector + AdminPortGuardFilter + Actuator。
+ * 排除 DataSource/Flyway 自动配置，使测试不依赖本机 PostgreSQL
+ * （迁移测试在带 DB 的 CI/Testcontainers 中进行）。
  */
 @SpringBootTest(classes = AiGatewayApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {

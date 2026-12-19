@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * P0-0 技术验证：Controller 返回 SseEmitter 后由后台虚拟线程 send 的 early-send 顺序与断连回调。
+ * 技术验证：Controller 返回 SseEmitter 后由后台虚拟线程 send 的 early-send 顺序与断连回调。
  * 测试应用位于 com.aigw.verify 包，不在主应用扫描范围内。
  */
 @SpringBootTest(classes = SseEarlySendProbeTest.TestApp.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,

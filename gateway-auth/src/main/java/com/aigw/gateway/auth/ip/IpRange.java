@@ -3,7 +3,7 @@ package com.aigw.gateway.auth.ip;
 import java.net.InetAddress;
 import java.util.regex.Pattern;
 
-/** 单个 IP 或 CIDR 网段（启动时预解析，见详细设计 §6.4）。 */
+/** 单个 IP 或 CIDR 网段；CIDR 在解析时已按前缀掩码归一化，匹配只做前缀位比较。 */
 public final class IpRange {
 
     private static final Pattern IPV4 = Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$");

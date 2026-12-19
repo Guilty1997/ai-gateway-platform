@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 登录失败计数（Caffeine，进程内）。key = ip|username，达到阈值后锁定
  * {@code gateway.rate-limit.login-lock-minutes} 分钟（每次失败刷新过期时间），到期自动解锁。
- * 单实例内存语义（NFR-06），多实例部署需换分布式实现。
+ * 单实例内存语义：多实例部署需换分布式实现，否则各实例独立计数会放宽锁定阈值。
  */
 @Component
 public class CaffeineLoginAttemptStore implements LoginAttemptStore {

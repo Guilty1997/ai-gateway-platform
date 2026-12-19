@@ -37,6 +37,10 @@ export function getCsrfToken(): string | null {
   return identity?.csrfToken ?? null;
 }
 
+/**
+ * 订阅管理端登录态；用 useSyncExternalStore 保证 401 清状态与登录写入触发组件重渲染。
+ * 服务端渲染快照固定返回 null（管理端仅浏览器运行）。
+ */
 export function useAdminIdentity(): AdminIdentity | null {
   return useSyncExternalStore(subscribe, getIdentity, () => null);
 }

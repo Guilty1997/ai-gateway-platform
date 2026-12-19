@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 上下文预算与历史裁剪（详细设计 §7.6）。
+ * 上下文预算与历史裁剪。
  *
  * <p>输入预算 = {@code floor((contextWindow - maxOutputTokens) * (1 - margin))}，
  * margin 由 {@code gateway.model.budget-margin-percent}（3–5）提供。
@@ -86,7 +86,10 @@ public final class ContextBudgetService {
         return new Budget(List.copyOf(messages), total, budget, trimmed);
     }
 
-    /** 丢弃最旧的一个完整轮次（从首个 user 到首个 assistant 之后，或到下一个 user 之前）。 */
+    /**
+     * 丢弃最旧的一个完整轮次：从首个 user 到首个 assistant 之后，
+     * 或到下一个 user 之前。
+     */
     private static int dropOldestTurn(List<ChatMessage> history) {
         int firstUser = -1;
         for (int i = 0; i < history.size(); i++) {

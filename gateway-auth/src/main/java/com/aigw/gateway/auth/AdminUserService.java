@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * 平台用户管理：改密、创建管理员、查询列表、启停（详细设计 §11.1）。
+ * 平台用户管理：改密、创建管理员、查询列表、启停。
  *
  * <p>只依赖 core 端口，不感知 Web/Servlet；密码始终经 {@link PasswordHasher} 哈希后落库，
  * 服务层不返回 passwordHash。禁用操作禁止针对当前登录账号或最后一个启用账号。

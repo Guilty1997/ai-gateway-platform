@@ -144,7 +144,7 @@ class ChatContractTest {
         assertTrue(json.contains("\"conversationId\":null"));
         assertTrue(json.contains("\"userMessageId\":null"));
         assertTrue(json.contains("\"assistantMessageId\":null"));
-        // M1：Agent 的 systemPrompt 必须实际下发到模型入参
+        // Agent 的 systemPrompt 必须实际下发到模型入参
         String modelRequest = lastModelRequest.get();
         assertTrue(modelRequest.contains("\"role\":\"system\""));
         assertTrue(modelRequest.contains("\"sys\""));
