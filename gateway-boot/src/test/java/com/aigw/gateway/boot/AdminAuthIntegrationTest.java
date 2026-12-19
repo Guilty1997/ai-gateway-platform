@@ -26,10 +26,16 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 /**
@@ -62,28 +68,79 @@ class AdminAuthIntegrationTest {
     @MockitoBean
     PlatformUserRepository users;
 
+    @MockitoBean
+    com.aigw.gateway.core.port.out.AppRepository appRepository;
+
+    @MockitoBean
+    com.aigw.gateway.core.port.out.ModelConfigRepository modelConfigRepository;
+
+    @MockitoBean
+    com.aigw.gateway.core.port.out.AgentRepository agentRepository;
+
+    @MockitoBean
+    com.aigw.gateway.core.port.out.InvokeLogRepository invokeLogRepository;
+
     @LocalServerPort
     int businessPort;
 
     @Autowired
     GatewayProperties properties;
 
+    private final Map<Long, PlatformUser> rows = new LinkedHashMap<>();
+    private final AtomicLong nextId = new AtomicLong(3L);
+
     @BeforeEach
     void stubUsers() {
+        rows.clear();
+        nextId.set(3L);
         String hash = new Argon2idPasswordHasher().hash(PASSWORD);
-        PlatformUser admin = new PlatformUser(1L, "admin", hash, PlatformUser.STATUS_ENABLED,
-                Instant.now(), Instant.now());
-        PlatformUser lockUser = new PlatformUser(2L, "lockuser", hash, PlatformUser.STATUS_ENABLED,
-                Instant.now(), Instant.now());
+        Instant now = Instant.now();
+        rows.put(1L, new PlatformUser(1L, "admin", hash, PlatformUser.STATUS_ENABLED, now, now));
+        rows.put(2L, new PlatformUser(2L, "lockuser", hash, PlatformUser.STATUS_ENABLED, now, now));
         when(users.findByUsername(anyString())).thenAnswer(invocation -> {
             String username = invocation.getArgument(0);
-            if ("admin".equals(username)) {
-                return Optional.of(admin);
+            return rows.values().stream().filter(u -> u.username().equals(username)).findFirst();
+        });
+        when(users.findById(anyLong())).thenAnswer(invocation ->
+                Optional.ofNullable(rows.get(invocation.getArgument(0, Long.class))));
+        when(users.findAll()).thenAnswer(invocation -> List.copyOf(rows.values()));
+        when(users.existsByUsername(anyString())).thenAnswer(invocation -> {
+            String username = invocation.getArgument(0);
+            return rows.values().stream().anyMatch(u -> u.username().equals(username));
+        });
+        when(users.insert(anyString(), anyString())).thenAnswer(invocation -> {
+            long id = nextId.getAndIncrement();
+            String username = invocation.getArgument(0);
+            String passwordHash = invocation.getArgument(1);
+            rows.put(id, new PlatformUser(id, username, passwordHash, PlatformUser.STATUS_ENABLED, now, now));
+            return id;
+        });
+        doAnswer(invocation -> {
+            long id = invocation.getArgument(0, Long.class);
+            String passwordHash = invocation.getArgument(1);
+            PlatformUser old = rows.get(id);
+            rows.put(id, new PlatformUser(old.id(), old.username(), passwordHash,
+                    old.status(), old.createdAt(), old.updatedAt()));
+            return null;
+        }).when(users).updatePasswordHash(anyLong(), anyString());
+        doAnswer(invocation -> {
+            long id = invocation.getArgument(0, Long.class);
+            String status = invocation.getArgument(1);
+            PlatformUser old = rows.get(id);
+            rows.put(id, new PlatformUser(old.id(), old.username(), old.passwordHash(),
+                    status, old.createdAt(), old.updatedAt()));
+            return null;
+        }).when(users).updateStatus(anyLong(), anyString());
+        when(users.disableUnlessLastEnabled(anyLong())).thenAnswer(invocation -> {
+            long id = invocation.getArgument(0, Long.class);
+            PlatformUser target = rows.get(id);
+            long enabledCount = rows.values().stream().filter(PlatformUser::enabled).count();
+            if (target == null || !target.enabled() || enabledCount <= 1L) {
+                return false;
             }
-            if ("lockuser".equals(username)) {
-                return Optional.of(lockUser);
-            }
-            return Optional.empty();
+            rows.put(id, new PlatformUser(target.id(), target.username(), target.passwordHash(),
+                    "DISABLED", target.createdAt(), target.updatedAt()));
+            return true;
         });
     }
 
@@ -171,6 +228,69 @@ class AdminAuthIntegrationTest {
                         .GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(business.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void changePasswordRotatesCredentialThroughHttp() throws Exception {
+        HttpClient client = newClient();
+        HttpResponse<String> login = send(client, "POST", "/admin/auth/login",
+                "{\"username\":\"admin\",\"password\":\"" + PASSWORD + "\"}");
+        assertThat(login.statusCode()).isEqualTo(200);
+        String csrf = JsonSupport.readTree(login.body()).get("csrfToken").asString();
+
+        HttpResponse<String> wrongOld = sendWithCsrf(client, "POST", "/admin/auth/change-password",
+                "{\"oldPassword\":\"wrong\",\"newPassword\":\"NewPassword123456\"}", csrf);
+        assertThat(wrongOld.statusCode()).isEqualTo(401);
+        assertThat(JsonSupport.readTree(wrongOld.body()).get("code").asString()).isEqualTo("40115");
+
+        HttpResponse<String> ok = sendWithCsrf(client, "POST", "/admin/auth/change-password",
+                "{\"oldPassword\":\"" + PASSWORD + "\",\"newPassword\":\"NewPassword123456\"}", csrf);
+        assertThat(ok.statusCode()).isEqualTo(204);
+        assertThat(rows.get(1L).passwordHash()).isNotEqualTo(rows.get(2L).passwordHash());
+    }
+
+    @Test
+    void userManagementLifecycleThroughHttp() throws Exception {
+        HttpClient client = newClient();
+        HttpResponse<String> login = send(client, "POST", "/admin/auth/login",
+                "{\"username\":\"admin\",\"password\":\"" + PASSWORD + "\"}");
+        String csrf = JsonSupport.readTree(login.body()).get("csrfToken").asString();
+
+        HttpResponse<String> list = send(client, "GET", "/admin/users", null);
+        assertThat(list.statusCode()).isEqualTo(200);
+        assertThat(list.body()).doesNotContain("passwordHash");
+        JsonNode listBody = JsonSupport.readTree(list.body());
+        assertThat(listBody.get("total").asInt()).isEqualTo(2);
+        assertThat(listBody.get("page").asInt()).isEqualTo(0);
+        assertThat(listBody.get("size").asInt()).isEqualTo(20);
+
+        HttpResponse<String> paged = send(client, "GET", "/admin/users?page=1&size=1", null);
+        assertThat(paged.statusCode()).isEqualTo(200);
+        JsonNode pagedBody = JsonSupport.readTree(paged.body());
+        assertThat(pagedBody.get("items").size()).isEqualTo(1);
+        assertThat(pagedBody.get("page").asInt()).isEqualTo(1);
+        assertThat(pagedBody.get("size").asInt()).isEqualTo(1);
+
+        HttpResponse<String> noCsrf = send(client, "POST", "/admin/users",
+                "{\"username\":\"third\",\"password\":\"ThirdPassword123\"}");
+        assertThat(noCsrf.statusCode()).isEqualTo(403);
+        assertThat(JsonSupport.readTree(noCsrf.body()).get("code").asString()).isEqualTo("40114");
+
+        HttpResponse<String> created = sendWithCsrf(client, "POST", "/admin/users",
+                "{\"username\":\"third\",\"password\":\"ThirdPassword123\"}", csrf);
+        assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(JsonSupport.readTree(created.body()).get("username").asString()).isEqualTo("third");
+        assertThat(created.body()).doesNotContain("passwordHash");
+
+        HttpResponse<String> duplicate = sendWithCsrf(client, "POST", "/admin/users",
+                "{\"username\":\"third\",\"password\":\"ThirdPassword123\"}", csrf);
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(JsonSupport.readTree(duplicate.body()).get("code").asString()).isEqualTo("40907");
+
+        HttpResponse<String> disabled = sendWithCsrf(client, "PATCH", "/admin/users/2",
+                "{\"status\":\"DISABLED\"}", csrf);
+        assertThat(disabled.statusCode()).isEqualTo(200);
+        assertThat(rows.get(2L).enabled()).isFalse();
     }
 
     private HttpClient newClient() {

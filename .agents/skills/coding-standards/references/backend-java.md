@@ -19,6 +19,10 @@
 ## 结构与注释
 - 类成员顺序：常量 → 静态字段 → 实例字段 → 构造器 → 方法
 - 对外公共类 / 方法写 Javadoc；`@param / @return / @throws` 顺序固定；注释解释"为什么"而非"是什么"
+- 注释完整规范见 `references/comments.md`（对齐 Google §7 / Effective Java Item 56 / APoSD Ch.10 / Clean Code Ch.4）：
+  - 公共类 / 方法 Javadoc 首行为摘要片段（短语，非完整句）；块标签顺序 `@param → @return → @throws → @deprecated` 且不得为空
+  - 复杂私有方法 / 字段写行内注释说明意图与不变量
+  - **注释不写文档章节号引用**（如「详细设计 §x」）：需要表达「为什么 / 约束」直接写在注释里；冻结的对外标识（如 approx-v1）只写版本名
 - 不使用过时写法：无参构造器缺省、String 拼接用 `+` 在循环内等
 
 ## 异常与日志

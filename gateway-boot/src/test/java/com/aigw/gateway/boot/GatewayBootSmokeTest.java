@@ -48,6 +48,18 @@ class GatewayBootSmokeTest {
     @MockitoBean
     PlatformUserRepository platformUserRepository;
 
+    @MockitoBean
+    com.aigw.gateway.core.port.out.AppRepository appRepository;
+
+    @MockitoBean
+    com.aigw.gateway.core.port.out.ModelConfigRepository modelConfigRepository;
+
+    @MockitoBean
+    com.aigw.gateway.core.port.out.AgentRepository agentRepository;
+
+    @MockitoBean
+    com.aigw.gateway.core.port.out.InvokeLogRepository invokeLogRepository;
+
     @LocalServerPort
     int businessPort;
 

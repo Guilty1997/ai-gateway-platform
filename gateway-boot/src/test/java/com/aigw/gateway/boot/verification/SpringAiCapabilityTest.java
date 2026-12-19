@@ -1,5 +1,12 @@
 package com.aigw.gateway.boot.verification;
 
+import com.aigw.gateway.core.client.ClientLease;
+import com.aigw.gateway.core.client.ModelClient;
+import com.aigw.gateway.core.model.ChatMessage;
+import com.aigw.gateway.core.model.ModelConfigSnapshot;
+import com.aigw.gateway.core.model.ModelRequest;
+import com.aigw.gateway.core.model.ModelTurnResult;
+import com.aigw.gateway.model.springai.SpringAiClientFactory;
 import com.openai.client.OpenAIClient;
 import com.openai.client.OpenAIClientImpl;
 import com.openai.core.ClientOptions;
@@ -170,6 +177,42 @@ class SpringAiCapabilityTest {
             long elapsedMs = (System.nanoTime() - start) / 1_000_000;
             assertNotNull(thrown, "call should time out");
             assertTrue(elapsedMs < 2500, "read/request timeout should cut 3s delay short, elapsed=" + elapsedMs);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void platformAdapterCompletesNonStreamViaMockOpenAi() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            String json = """
+                    {"id":"c1","object":"chat.completion","created":1,"model":"gpt-test",
+                     "choices":[{"index":0,"message":{"role":"assistant","content":"适配器可用"},"finish_reason":"stop"}],
+                     "usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}
+                    """;
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
+            ModelConfigSnapshot cfg = new ModelConfigSnapshot(1L, "openai", baseUrl, "sk-test", "gpt-test",
+                    5_000L, 2_000L, 128_000, 4_096, "v1");
+            ModelClient client = new SpringAiClientFactory().create(cfg);
+            ModelRequest request = new ModelRequest("gpt-test", List.of(ChatMessage.user("hi")), List.of(), 256, 5_000, true);
+            ModelTurnResult result = client.complete(request, new ClientLease() {
+                @Override public String clientKey() { return "test"; }
+                @Override public void close() { }
+            });
+            assertEquals("适配器可用", result.content());
+            assertNotNull(result.usage());
+            assertEquals(4, result.usage().promptTokens());
         } finally {
             server.stop(0);
         }

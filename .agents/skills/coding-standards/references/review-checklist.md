@@ -8,6 +8,10 @@
 - [ ] import 顺序：自有 → 第三方 → java → static，组间空行
 - [ ] 一个文件一个顶层类；`if/for/while` 均带花括号
 - [ ] 公共类/方法有 Javadoc；业务错误用统一 ErrorCode + ApiException
+- [ ] 注释有增量信息：解释「为什么 / 约束 / 不变量」，不复述代码；无增量即删（见 references/comments.md）
+- [ ] 注释不写文档章节号引用（如「详细设计 §x」）；冻结的对外标识（如 approx-v1）只写版本名
+- [ ] Javadoc 首行为摘要片段；`@param/@return/@throws` 顺序正确且非空
+- [ ] 无冗余 / 误导 / 过期注释、无位置分隔条、无「by 某人」归属注释
 - [ ] 无空 catch 吞异常；日志无明文密钥/密码/Token
 - [ ] 测试 JUnit5，命名体现行为与预期，无外部依赖
 
@@ -22,5 +26,5 @@
 ## 通用
 - [ ] 无大段复制粘贴的重复代码
 - [ ] 不提交生成物（`target/`、`dist/`、`node_modules/`）
-- [ ] 无遗留 TODO / FIXME / 调试输出（正式代码中的 `console.log`）
+- [ ] 无遗留 TODO / FIXME / 调试输出（正式代码中的 `console.log`）；TODO 格式统一 `TODO: <链接> - <具体事件/日期>`
 - [ ] 提交信息清晰，改动与需求一致

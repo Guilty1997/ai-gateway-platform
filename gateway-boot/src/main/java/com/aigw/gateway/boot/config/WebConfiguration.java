@@ -1,9 +1,13 @@
 package com.aigw.gateway.boot.config;
 
 import com.aigw.gateway.auth.PlatformUserBootstrap;
+import com.aigw.gateway.auth.precheck.ChatPrecheckService;
 import com.aigw.gateway.boot.web.admin.AdminAuthFilter;
 import com.aigw.gateway.boot.web.admin.AdminPortGuardFilter;
 import com.aigw.gateway.boot.web.admin.AdminSessionStore;
+import com.aigw.gateway.boot.web.api.filter.ChatPrecheckFilter;
+import com.aigw.gateway.boot.web.api.filter.RawBodyCachingFilter;
+import com.aigw.gateway.boot.web.api.filter.ServletClientIpAdapter;
 import com.aigw.gateway.core.config.GatewayProperties;
 import com.aigw.gateway.core.port.PasswordHasher;
 import com.aigw.gateway.core.port.out.PlatformUserRepository;
@@ -41,5 +45,26 @@ public class WebConfiguration {
     PlatformUserBootstrap platformUserBootstrap(GatewayProperties properties,
                                                 PlatformUserRepository users, PasswordHasher hasher) {
         return new PlatformUserBootstrap(properties, users, hasher);
+    }
+
+    @Bean
+    FilterRegistrationBean<RawBodyCachingFilter> rawBodyCachingFilter() {
+        FilterRegistrationBean<RawBodyCachingFilter> registration =
+                new FilterRegistrationBean<>(new RawBodyCachingFilter());
+        registration.setName("rawBodyCachingFilter");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 30);
+        registration.addUrlPatterns("/api/ai/chat");
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<ChatPrecheckFilter> chatPrecheckFilter(ChatPrecheckService precheckService,
+                                                                  ServletClientIpAdapter ipAdapter) {
+        FilterRegistrationBean<ChatPrecheckFilter> registration =
+                new FilterRegistrationBean<>(new ChatPrecheckFilter(precheckService, ipAdapter));
+        registration.setName("chatPrecheckFilter");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 40);
+        registration.addUrlPatterns("/api/ai/chat");
+        return registration;
     }
 }

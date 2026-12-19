@@ -15,7 +15,7 @@ class CommonBasicsTest {
 
     @Test
     void errorCodesMatchRequirementTable() {
-        assertThat(ErrorCode.values()).hasSize(26);
+        assertThat(ErrorCode.values()).hasSize(30);
         assertThat(ErrorCode.BAD_REQUEST.code()).isEqualTo("40001");
         assertThat(ErrorCode.INTERNAL_ERROR.code()).isEqualTo("50003");
         assertThat(ErrorCode.TOOL_POOL_BUSY.code()).isEqualTo("50005");
@@ -24,6 +24,10 @@ class CommonBasicsTest {
         assertThat(ErrorCode.ADMIN_LOGIN_FAILED.code()).isEqualTo("40112");
         assertThat(ErrorCode.ADMIN_LOGIN_LOCKED.httpStatus()).isEqualTo(429);
         assertThat(ErrorCode.ADMIN_CSRF_INVALID.httpStatus()).isEqualTo(403);
+        assertThat(ErrorCode.ADMIN_OLD_PASSWORD_WRONG.code()).isEqualTo("40115");
+        assertThat(ErrorCode.ADMIN_USER_NOT_FOUND.code()).isEqualTo("40403");
+        assertThat(ErrorCode.ADMIN_USER_EXISTS.httpStatus()).isEqualTo(409);
+        assertThat(ErrorCode.ADMIN_LAST_ENABLED.code()).isEqualTo("40908");
         assertThat(ErrorCode.fromCode("40906")).isEqualTo(ErrorCode.TOOL_INVOKED_RETRY_FORBIDDEN);
     }
 

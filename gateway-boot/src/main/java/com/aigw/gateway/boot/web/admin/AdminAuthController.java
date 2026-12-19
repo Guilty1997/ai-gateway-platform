@@ -1,6 +1,7 @@
 package com.aigw.gateway.boot.web.admin;
 
 import com.aigw.gateway.auth.AdminLoginService;
+import com.aigw.gateway.auth.AdminUserService;
 import com.aigw.gateway.core.error.ApiException;
 import com.aigw.gateway.core.error.ErrorCode;
 import com.aigw.gateway.core.model.AdminSession;
@@ -21,14 +22,20 @@ import java.util.Map;
 public class AdminAuthController {
 
     private final AdminLoginService loginService;
+    private final AdminUserService userService;
     private final AdminSessionStore sessions;
 
-    public AdminAuthController(AdminLoginService loginService, AdminSessionStore sessions) {
+    public AdminAuthController(AdminLoginService loginService, AdminUserService userService,
+                               AdminSessionStore sessions) {
         this.loginService = loginService;
+        this.userService = userService;
         this.sessions = sessions;
     }
 
     public record LoginRequest(String username, String password) {
+    }
+
+    public record ChangePasswordRequest(String oldPassword, String newPassword) {
     }
 
     /** 登录成功：更换 session id、下发 HttpOnly 会话 Cookie 与 CSRF token。 */
@@ -58,6 +65,18 @@ public class AdminAuthController {
                 "userId", current.userId(),
                 "username", current.username(),
                 "csrfToken", sessions.csrfToken(httpSession));
+    }
+
+    /** 修改当前登录管理员的密码：需会话 + CSRF（由 AdminAuthFilter 保证），成功返回 204。 */
+    @PostMapping("/change-password")
+    public ResponseEntity<Void> changePassword(@RequestBody ChangePasswordRequest body,
+                                               HttpServletRequest request) {
+        AdminSession current = (AdminSession) request.getAttribute("adminSession");
+        if (current == null || body == null) {
+            throw new ApiException(ErrorCode.ADMIN_UNAUTHORIZED);
+        }
+        userService.changePassword(current.userId(), body.oldPassword(), body.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     /** 登出：销毁会话。 */

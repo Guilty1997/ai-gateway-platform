@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -95,6 +96,21 @@ class PlatformUserBootstrapTest {
         }
 
         @Override
+        public Optional<PlatformUser> findById(long id) {
+            return rows.values().stream().filter(u -> u.id() == id).findFirst();
+        }
+
+        @Override
+        public List<PlatformUser> findAll() {
+            return List.copyOf(rows.values());
+        }
+
+        @Override
+        public boolean existsByUsername(String username) {
+            return rows.containsKey(username);
+        }
+
+        @Override
         public boolean existsAny() {
             return !rows.isEmpty();
         }
@@ -107,6 +123,31 @@ class PlatformUserBootstrapTest {
             rows.put(username, new PlatformUser(id, username, passwordHash,
                     PlatformUser.STATUS_ENABLED, now, now));
             return id;
+        }
+
+        @Override
+        public void updatePasswordHash(long id, String passwordHash) {
+            PlatformUser old = findById(id).orElseThrow();
+            rows.put(old.username(), new PlatformUser(old.id(), old.username(), passwordHash,
+                    old.status(), old.createdAt(), old.updatedAt()));
+        }
+
+        @Override
+        public void updateStatus(long id, String status) {
+            PlatformUser old = findById(id).orElseThrow();
+            rows.put(old.username(), new PlatformUser(old.id(), old.username(), old.passwordHash(),
+                    status, old.createdAt(), old.updatedAt()));
+        }
+
+        @Override
+        public boolean disableUnlessLastEnabled(long id) {
+            PlatformUser target = findById(id).orElse(null);
+            long enabledCount = rows.values().stream().filter(PlatformUser::enabled).count();
+            if (target == null || !target.enabled() || enabledCount <= 1L) {
+                return false;
+            }
+            updateStatus(id, "DISABLED");
+            return true;
         }
     }
 }

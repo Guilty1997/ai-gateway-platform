@@ -19,6 +19,12 @@
 - props 用 TS 类型显式定义；列表渲染必须有稳定 `key`
 - 状态不可变更新：不直接修改 state，生成新对象 / 新数组
 
+## 注释（TSDoc）
+- 注释完整规范见 `references/comments.md`：对外组件 / 复杂 Hook 用 `/** ... */`（TSDoc），说明 props 语义约束、副作用、调用时机
+- 类型即文档，不解释类型本身；解释"为什么这样传"、浏览器兼容坑、状态同步时序
+- 复杂 `useEffect` 注释依赖意图与 cleanup 原因
+- 不写 `@ts-ignore` / `eslint-disable` 豁免注释（项目禁止）；注释不写文档章节号引用
+
 ## 格式化与检查（提交前必须通过）
 - `npm run lint`、`npm run typecheck`、`npm run format`（prettier --write .）
 - 不使用 `eslint-disable` / `@ts-ignore` 绕过；确需时注明理由并最小化范围

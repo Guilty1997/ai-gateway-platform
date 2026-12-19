@@ -19,11 +19,13 @@ description: 编写、修改或审核本仓库（Java/Spring Boot 后端 + React
 ## 规范来源（开源项目）
 - 后端：Google Java Style Guide <https://google.github.io/styleguide/javaguide.html>、阿里巴巴 Java 开发手册 <https://github.com/alibaba/p3c>
 - 前端：typescript-eslint recommended、ESLint、Prettier、React Hooks 官方规则 <https://react.dev/reference/rules>、Airbnb JavaScript Style <https://github.com/airbnb/javascript>
+- 注释：Google Java Style §7 / Effective Java Item 56 / A Philosophy of Software Design / Clean Code / TSDoc（详见 `references/comments.md`）
 
 ## 详细规则（按需读取）
 - `references/backend-java.md` —— 写/审后端 Java 代码时必读
 - `references/frontend-react-ts.md` —— 写/审前端 React/TS 代码时必读
 - `references/review-checklist.md` —— 代码审核时必读（勾选式清单）
+- `references/comments.md` —— 写/审代码注释时必读（Java Javadoc 与前端 TSDoc）
 
 ## 底线（违反即不可通过审核）
 - 密钥 / 密码 / Token 不得硬编码、不得打印或写入日志
