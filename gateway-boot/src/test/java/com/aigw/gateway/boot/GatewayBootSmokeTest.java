@@ -1,12 +1,14 @@
 package com.aigw.gateway.boot;
 
 import com.aigw.gateway.core.config.GatewayProperties;
+import com.aigw.gateway.core.port.out.PlatformUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -40,9 +42,11 @@ class GatewayBootSmokeTest {
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry registry) {
         registry.add("gateway.admin.port", () -> ADMIN_PORT);
-        registry.add("gateway.admin.token", () -> "test-admin-token-0123456789abcdef");
         registry.add("gateway.crypto.master-key", () -> MASTER_KEY);
     }
+
+    @MockitoBean
+    PlatformUserRepository platformUserRepository;
 
     @LocalServerPort
     int businessPort;
@@ -66,20 +70,33 @@ class GatewayBootSmokeTest {
         assertThat(get("http://127.0.0.1:" + businessPort + "/actuator/health")).isEqualTo(404);
         assertThat(get("http://127.0.0.1:" + businessPort + "/actuator/prometheus")).isEqualTo(404);
         assertThat(get("http://127.0.0.1:" + businessPort + "/admin/apps")).isEqualTo(404);
+        assertThat(get("http://127.0.0.1:" + businessPort + "/admin/auth/session")).isEqualTo(404);
 
         // 管理端口健康检查与探针 200
         assertThat(get("http://127.0.0.1:" + ADMIN_PORT + "/actuator/health")).isEqualTo(200);
         assertThat(get("http://127.0.0.1:" + ADMIN_PORT + "/actuator/health/liveness")).isEqualTo(200);
         assertThat(get("http://127.0.0.1:" + ADMIN_PORT + "/actuator/health/readiness")).isEqualTo(200);
 
+        // 管理端口 /admin/** 需要登录会话；未登录 401 统一 JSON
+        HttpResponse<String> unauthorized = getFull("http://127.0.0.1:" + ADMIN_PORT + "/admin/apps");
+        assertThat(unauthorized.statusCode()).isEqualTo(401);
+        assertThat(unauthorized.body()).contains("\"code\":\"40111\"");
+
+        HttpResponse<String> session = getFull("http://127.0.0.1:" + ADMIN_PORT + "/admin/auth/session");
+        assertThat(session.statusCode()).isEqualTo(401);
+        assertThat(session.body()).contains("\"code\":\"40111\"");
+
         // 管理端口不暴露业务接口
         assertThat(get("http://127.0.0.1:" + ADMIN_PORT + "/api/ai/chat")).isEqualTo(404);
     }
 
     private int get(String url) throws IOException, InterruptedException {
-        HttpResponse<String> response = client.send(
+        return getFull(url).statusCode();
+    }
+
+    private HttpResponse<String> getFull(String url) throws IOException, InterruptedException {
+        return client.send(
                 HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofString());
-        return response.statusCode();
     }
 
     private static int freePort() {

@@ -1,7 +1,12 @@
 package com.aigw.gateway.boot.config;
 
+import com.aigw.gateway.auth.PlatformUserBootstrap;
+import com.aigw.gateway.boot.web.admin.AdminAuthFilter;
 import com.aigw.gateway.boot.web.admin.AdminPortGuardFilter;
+import com.aigw.gateway.boot.web.admin.AdminSessionStore;
 import com.aigw.gateway.core.config.GatewayProperties;
+import com.aigw.gateway.core.port.PasswordHasher;
+import com.aigw.gateway.core.port.out.PlatformUserRepository;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,5 +24,22 @@ public class WebConfiguration {
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         registration.addUrlPatterns("/*");
         return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<AdminAuthFilter> adminAuthFilter(GatewayProperties properties,
+                                                           AdminSessionStore sessions) {
+        FilterRegistrationBean<AdminAuthFilter> registration =
+                new FilterRegistrationBean<>(new AdminAuthFilter(properties.getAdmin().getPort(), sessions));
+        registration.setName("adminAuthFilter");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
+        registration.addUrlPatterns("/admin", "/admin/*");
+        return registration;
+    }
+
+    @Bean
+    PlatformUserBootstrap platformUserBootstrap(GatewayProperties properties,
+                                                PlatformUserRepository users, PasswordHasher hasher) {
+        return new PlatformUserBootstrap(properties, users, hasher);
     }
 }
