@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
  */
 public final class PropertyValidator {
 
+    private static final int MIN_INITIAL_PASSWORD_LENGTH = 12;
     private static final Set<String> ALLOWED_EXPOSURE_ENDPOINTS = Set.of("health", "info", "prometheus");
     private static final Pattern IPV4 = Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$");
     private static final Pattern IPV6_CHARS = Pattern.compile("^[0-9a-fA-F:.]+$");
@@ -49,7 +50,7 @@ public final class PropertyValidator {
             errors.add("gateway.admin.initial-user and initial-password must be provided together");
         }
         if (hasUser) {
-            if (initialPassword.length() < 12) {
+            if (initialPassword.length() < MIN_INITIAL_PASSWORD_LENGTH) {
                 errors.add("gateway.admin.initial-password must be at least 12 characters");
             }
             if (initialPassword.equals(initialUser.trim())) {
