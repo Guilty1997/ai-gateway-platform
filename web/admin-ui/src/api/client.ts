@@ -1,4 +1,4 @@
-import { clearToken, getToken, setToken, touch } from '../app/auth';
+import { getCsrfToken, setIdentity, type AdminIdentity } from '../app/auth';
 import type { ApiErrorBody, PageQuery } from './types';
 
 export class ApiError extends Error {
@@ -13,6 +13,12 @@ export class ApiError extends Error {
     this.requestId = body.requestId ?? null;
     this.status = status;
   }
+}
+
+/** 401 时跳转登录页的回调，由 App 注入，避免 api 层直接耦合 router。 */
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
 }
 
 function buildUrl(path: string, query?: PageQuery): string {
@@ -30,23 +36,32 @@ function buildUrl(path: string, query?: PageQuery): string {
   return search ? `${path}?${search}` : path;
 }
 
-async function request<T>(path: string, query: PageQuery | undefined, init: RequestInit = {}): Promise<T> {
-  const token = getToken();
-  if (!token) {
-    throw new ApiError({ code: '40101', message: '管理 Token 未解锁，请先在解锁页输入' }, 401);
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+interface RequestOptions {
+  /** 认证相关接口（login/logout/session）发生 401 时不触发全局跳登录。 */
+  authEndpoint?: boolean;
+}
+
+async function request<T>(path: string, query: PageQuery | undefined, init: RequestInit,
+                          options: RequestOptions = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (WRITE_METHODS.has(method)) {
+    const csrf = getCsrfToken();
+    if (csrf) headers['X-CSRF-Token'] = csrf;
   }
-  touch();
 
   let response: Response;
   try {
     response = await fetch(buildUrl(path, query), {
       ...init,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...(init.headers ?? {}),
-      },
+      headers,
+      credentials: 'same-origin',
     });
   } catch {
     throw new ApiError({ code: 'NETWORK', message: '网络异常或管理台不可达' }, 0);
@@ -54,8 +69,14 @@ async function request<T>(path: string, query: PageQuery | undefined, init: Requ
 
   const body = (await response.json().catch(() => null)) as (T & Partial<ApiErrorBody>) | null;
   if (response.status === 401) {
-    clearToken();
-    throw new ApiError({ code: '40101', message: '管理 Token 无效或已过期，请重新解锁', requestId: body?.requestId }, 401);
+    if (!options.authEndpoint) {
+      setIdentity(null);
+      onUnauthorized?.();
+    }
+    throw new ApiError(
+      { code: body?.code ?? '40111', message: body?.message ?? '未登录或会话已失效', requestId: body?.requestId },
+      401,
+    );
   }
   if (!response.ok) {
     throw new ApiError(
@@ -70,24 +91,53 @@ async function request<T>(path: string, query: PageQuery | undefined, init: Requ
   return body as T;
 }
 
-export const api = {
-  get: <T>(path: string, query?: PageQuery) => request<T>(path, query, { method: 'GET' }),
-  post: <T>(path: string, data?: unknown, query?: PageQuery) =>
-    request<T>(path, query, { method: 'POST', body: data === undefined ? undefined : JSON.stringify(data) }),
-  patch: <T>(path: string, data: unknown, query?: PageQuery) =>
-    request<T>(path, query, { method: 'PATCH', body: JSON.stringify(data) }),
-  put: <T>(path: string, data: unknown, query?: PageQuery) =>
-    request<T>(path, query, { method: 'PUT', body: JSON.stringify(data) }),
-  del: <T>(path: string, query?: PageQuery) => request<T>(path, query, { method: 'DELETE' }),
+const bare = {
+  get: <T>(path: string, query?: PageQuery, options?: RequestOptions) =>
+    request<T>(path, query, { method: 'GET' }, options),
+  post: <T>(path: string, data?: unknown, query?: PageQuery, options?: RequestOptions) =>
+    request<T>(path, query, { method: 'POST', body: data === undefined ? undefined : JSON.stringify(data) }, options),
+  patch: <T>(path: string, data: unknown, query?: PageQuery, options?: RequestOptions) =>
+    request<T>(path, query, { method: 'PATCH', body: JSON.stringify(data) }, options),
+  put: <T>(path: string, data: unknown, query?: PageQuery, options?: RequestOptions) =>
+    request<T>(path, query, { method: 'PUT', body: JSON.stringify(data) }, options),
+  del: <T>(path: string, query?: PageQuery, options?: RequestOptions) =>
+    request<T>(path, query, { method: 'DELETE' }, options),
 };
 
-/** 解锁校验：先写 Token 再发一个最小管理请求；失败必须清空。 */
-export async function verifyToken(token: string, rememberInSession = false): Promise<void> {
-  setToken(token, rememberInSession);
+/** 业务 API（401 会清登录态并跳登录页）。 */
+export const api = {
+  get: <T>(path: string, query?: PageQuery) => bare.get<T>(path, query),
+  post: <T>(path: string, data?: unknown, query?: PageQuery) => bare.post<T>(path, data, query),
+  patch: <T>(path: string, data: unknown, query?: PageQuery) => bare.patch<T>(path, data, query),
+  put: <T>(path: string, data: unknown, query?: PageQuery) => bare.put<T>(path, data, query),
+  del: <T>(path: string, query?: PageQuery) => bare.del<T>(path, query),
+};
+
+/** 登录：成功写入身份与 CSRF token；失败不触发全局跳登录。 */
+export function login(username: string, password: string): Promise<AdminIdentity> {
+  return bare.post<AdminIdentity>('/admin/auth/login', { username, password }, undefined, { authEndpoint: true })
+    .then((identity) => {
+      setIdentity(identity);
+      return identity;
+    });
+}
+
+/** 查询当前会话（页面刷新后用）；未登录返回 null，不抛错。 */
+export async function fetchSession(): Promise<AdminIdentity | null> {
   try {
-    await api.get('/admin/apps', { page: 0, size: 1 });
+    const identity = await bare.get<AdminIdentity>('/admin/auth/session', undefined, { authEndpoint: true });
+    setIdentity(identity);
+    return identity;
   } catch (error) {
-    clearToken();
+    if (error instanceof ApiError && error.status === 401) {
+      setIdentity(null);
+      return null;
+    }
     throw error;
   }
+}
+
+export function logout(): Promise<void> {
+  return bare.post<void>('/admin/auth/logout', undefined, undefined, { authEndpoint: true })
+    .finally(() => setIdentity(null));
 }

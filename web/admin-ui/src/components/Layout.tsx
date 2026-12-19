@@ -13,7 +13,8 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { clearToken } from '../app/auth';
+import { logout } from '../api/client';
+import { useAdminIdentity } from '../app/auth';
 
 const { Header, Sider, Content } = AntLayout;
 
@@ -33,6 +34,7 @@ const items: MenuProps['items'] = [
 export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const identity = useAdminIdentity();
 
   return (
     <AntLayout style={{ minHeight: '100%' }}>
@@ -53,15 +55,15 @@ export function Layout() {
         >
           <Tag color="geekblue">内部系统 · 仅内网访问</Tag>
           <Space>
-            <Tooltip title="清空内存中的管理 Token 并返回解锁页">
+            {identity && <Tag icon={<UserOutlined />}>{identity.username}</Tag>}
+            <Tooltip title="退出登录（服务端会话失效）">
               <Button
                 icon={<LockOutlined />}
                 onClick={() => {
-                  clearToken();
-                  navigate('/unlock', { replace: true });
+                  void logout().finally(() => navigate('/login', { replace: true }));
                 }}
               >
-                锁定
+                退出登录
               </Button>
             </Tooltip>
           </Space>
