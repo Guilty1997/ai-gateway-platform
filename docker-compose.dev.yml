@@ -1,0 +1,38 @@
+# 本地开发：仅起 PostgreSQL 数据库，应用（Spring Boot）在宿主机运行，通过 127.0.0.1:5432 连接。
+#
+# 用法：
+#   cp .env.example .env    # 首次：填入本地开发密钥
+#   docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml logs -f postgres
+#
+# 说明：
+#   - 使用独立 project name（ai-gateway-dev），与全链路 docker-compose.yml 的卷/容器隔离，可同时存在。
+#   - 端口仅绑定宿主机回环 127.0.0.1，不暴露到局域网。
+#   - 表结构由应用启动时 Flyway 自动迁移（classpath:db/migration/V1__init.sql），无需手工建表。
+name: ai-gateway-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai-gateway-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ai_gateway
+      POSTGRES_USER: ai_gateway
+      POSTGRES_PASSWORD: ${GATEWAY_DB_PASSWORD:?set GATEWAY_DB_PASSWORD in .env}
+      # 时区与编码，避免 TIMESTAMPTZ 显示偏差
+      TZ: Asia/Shanghai
+      PGCLIENTENCODING: UTF8
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_gateway -d ai_gateway"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  postgres-dev-data:

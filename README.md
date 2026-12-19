@@ -53,13 +53,57 @@ mvn -B -ntp verify
 
 ## 本地启动
 
-必备环境变量：`GATEWAY_ADMIN_TOKEN`（≥32 字符）、`GATEWAY_MASTER_KEY`（Base64 编码的 32 字节）；数据库通过 `GATEWAY_DB_URL` / `GATEWAY_DB_USER` / `GATEWAY_DB_PASSWORD` 配置。
+### 方式 A：仅 Docker 起数据库，应用在宿主机运行（推荐开发调试）
+
+适合边改代码边调试：容器只跑 PostgreSQL，Spring Boot 直接在 IDE / 命令行跑，改代码无需重建镜像。
 
 ```bash
-export GATEWAY_DB_PASSWORD=... GATEWAY_ADMIN_TOKEN=... GATEWAY_MASTER_KEY=...
+cp .env.example .env      # 首次；按注释填入真实密钥，或直接用自动生成的强随机值
+source .env               # 把密钥注入当前 shell（应用启动需要）
+
+docker compose -f docker-compose.dev.yml up -d       # 仅起 PostgreSQL，绑定 127.0.0.1:5432
+docker compose -f docker-compose.dev.yml logs -f postgres   # 查看日志
+```
+
+此时 `application.yml` 的默认 `jdbc:postgresql://localhost:5432/ai_gateway` 即可连上，无需额外配置。表结构由 Flyway 在应用启动时自动迁移。
+
+```bash
+# 启动应用（三种方式任选）
+mvn -B -ntp -pl gateway-boot -am package -DskipTests && java -jar gateway-boot/target/ai-gateway-platform.jar
+# 或（聚合根下直接 spring-boot:run 找不到主类，须用 -f 指定子模块）：
+#   mvn -B -ntp -f gateway-boot/pom.xml spring-boot:run
+# 或在 IDE 直接运行 com.aigw.gateway.boot.AiGatewayApplication
+```
+
+验证数据库：
+
+```bash
+docker compose -f docker-compose.dev.yml exec postgres psql -U ai_gateway -d ai_gateway -c '\dt'
+```
+
+停止 / 清理（`-v` 会删除数据卷，谨慎）：
+
+```bash
+docker compose -f docker-compose.dev.yml down        # 停容器，保留数据
+docker compose -f docker-compose.dev.yml down -v     # 停容器并删除数据卷
+```
+
+### 方式 B：Docker 全链路（数据库 + 网关应用）
+
+适合验证容器化部署。需要先构建 jar，再由 `Dockerfile` 打成镜像。
+
+```bash
+mvn -B -ntp verify        # 产出 gateway-boot/target/ai-gateway-platform.jar
+cp .env.example .env      # 首次；填入真实密钥
 docker compose up --build
 ```
+
+> 该方式使用根 `docker-compose.yml`（project name 为 `ai-gateway-platform`），与方式 A 的 `ai-gateway-dev` 卷/容器相互隔离，可同时存在；但两者都绑定宿主机 `5432`，同时运行会端口冲突，需二选一或改端口。
 
 - 业务端口 `8080`：`/actuator/**` 与 `/admin/**` 一律 404。
 - 管理端口 `8081`（默认仅绑定 `127.0.0.1`）：`/actuator/health`、`/actuator/health/liveness`、`/actuator/health/readiness`、`/actuator/info`、`/actuator/prometheus`、`/admin/**`。
 - 直接运行 jar：`java -jar gateway-boot/target/ai-gateway-platform.jar`。
+
+### 必备环境变量
+
+`GATEWAY_ADMIN_TOKEN`（≥32 字符）、`GATEWAY_MASTER_KEY`（Base64 编码的 32 字节）为启动强校验项，缺失或格式不对应用将拒绝启动；数据库通过 `GATEWAY_DB_URL` / `GATEWAY_DB_USER` / `GATEWAY_DB_PASSWORD` 配置。生成方式见 `.env.example` 注释。
