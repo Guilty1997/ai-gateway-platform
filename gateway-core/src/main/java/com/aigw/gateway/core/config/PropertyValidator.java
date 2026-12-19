@@ -40,8 +40,21 @@ public final class PropertyValidator {
         } else if (isWildcardAddress(bindAddress) && !inContainer) {
             errors.add("gateway.admin.bind-address must not be 0.0.0.0/:: unless GATEWAY_IN_CONTAINER=true");
         }
-        if (p.getAdmin().getToken() == null || p.getAdmin().getToken().length() < 32) {
-            errors.add("GATEWAY_ADMIN_TOKEN (gateway.admin.token) must be at least 32 characters");
+        // 初始管理员：账号与密码必须成对出现；密码 >= 12 位且不能等于用户名
+        String initialUser = p.getAdmin().getInitialUser();
+        String initialPassword = p.getAdmin().getInitialPassword();
+        boolean hasUser = initialUser != null && !initialUser.isBlank();
+        boolean hasPassword = initialPassword != null && !initialPassword.isBlank();
+        if (hasUser != hasPassword) {
+            errors.add("gateway.admin.initial-user and initial-password must be provided together");
+        }
+        if (hasUser) {
+            if (initialPassword.length() < 12) {
+                errors.add("gateway.admin.initial-password must be at least 12 characters");
+            }
+            if (initialPassword.equals(initialUser.trim())) {
+                errors.add("gateway.admin.initial-password must differ from initial-user");
+            }
         }
 
         // 主密钥：Base64 解码后必须为 32 字节

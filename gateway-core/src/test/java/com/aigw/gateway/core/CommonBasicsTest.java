@@ -15,11 +15,15 @@ class CommonBasicsTest {
 
     @Test
     void errorCodesMatchRequirementTable() {
-        assertThat(ErrorCode.values()).hasSize(22);
+        assertThat(ErrorCode.values()).hasSize(26);
         assertThat(ErrorCode.BAD_REQUEST.code()).isEqualTo("40001");
         assertThat(ErrorCode.INTERNAL_ERROR.code()).isEqualTo("50003");
         assertThat(ErrorCode.TOOL_POOL_BUSY.code()).isEqualTo("50005");
         assertThat(ErrorCode.MODEL_ERROR.httpStatus()).isEqualTo(500);
+        assertThat(ErrorCode.ADMIN_UNAUTHORIZED.code()).isEqualTo("40111");
+        assertThat(ErrorCode.ADMIN_LOGIN_FAILED.code()).isEqualTo("40112");
+        assertThat(ErrorCode.ADMIN_LOGIN_LOCKED.httpStatus()).isEqualTo(429);
+        assertThat(ErrorCode.ADMIN_CSRF_INVALID.httpStatus()).isEqualTo(403);
         assertThat(ErrorCode.fromCode("40906")).isEqualTo(ErrorCode.TOOL_INVOKED_RETRY_FORBIDDEN);
     }
 

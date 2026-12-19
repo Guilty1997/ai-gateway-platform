@@ -47,14 +47,17 @@ public class GatewayProperties {
     public static class Admin {
         private int port = 8081;
         private String bindAddress = "127.0.0.1";
-        private String token = "";
+        private String initialUser = "";
+        private String initialPassword = "";
 
         public int getPort() { return port; }
         public void setPort(int port) { this.port = port; }
         public String getBindAddress() { return bindAddress; }
         public void setBindAddress(String bindAddress) { this.bindAddress = bindAddress; }
-        public String getToken() { return token; }
-        public void setToken(String token) { this.token = token; }
+        public String getInitialUser() { return initialUser; }
+        public void setInitialUser(String initialUser) { this.initialUser = initialUser; }
+        public String getInitialPassword() { return initialPassword; }
+        public void setInitialPassword(String initialPassword) { this.initialPassword = initialPassword; }
     }
 
     public static class Crypto {

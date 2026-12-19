@@ -15,7 +15,6 @@ class PropertyValidatorTest {
 
     private GatewayProperties valid() {
         GatewayProperties p = new GatewayProperties();
-        p.getAdmin().setToken("0123456789abcdef0123456789abcdef");
         p.getCrypto().setMasterKey(VALID_KEY);
         return p;
     }
@@ -27,11 +26,28 @@ class PropertyValidatorTest {
     }
 
     @Test
-    void rejectsShortAdminToken() {
+    void validatesInitialAdminPairingAndPassword() {
         GatewayProperties p = valid();
-        p.getAdmin().setToken("short");
+        p.getAdmin().setInitialUser("administrator1");
         assertThat(PropertyValidator.collectErrors(p, 8080, null, "health", false))
-                .anyMatch(e -> e.contains("GATEWAY_ADMIN_TOKEN"));
+                .anyMatch(e -> e.contains("initial-user") && e.contains("initial-password")
+                        && e.contains("together"));
+
+        p.getAdmin().setInitialPassword("short");
+        assertThat(PropertyValidator.collectErrors(p, 8080, null, "health", false))
+                .anyMatch(e -> e.contains("initial-password") && e.contains("at least 12"));
+
+        p.getAdmin().setInitialPassword("administrator1");
+        assertThat(PropertyValidator.collectErrors(p, 8080, null, "health", false))
+                .anyMatch(e -> e.contains("initial-password") && e.contains("differ from initial-user"));
+
+        p.getAdmin().setInitialPassword("InitPass123456");
+        assertThat(PropertyValidator.collectErrors(p, 8080, null, "health", false)).isEmpty();
+
+        GatewayProperties passwordOnly = valid();
+        passwordOnly.getAdmin().setInitialPassword("InitPass123456");
+        assertThat(PropertyValidator.collectErrors(passwordOnly, 8080, null, "health", false))
+                .anyMatch(e -> e.contains("provided together"));
     }
 
     @Test
@@ -118,7 +134,11 @@ class PropertyValidatorTest {
     void collectsMultipleErrorsAtOnce() {
         GatewayProperties p = new GatewayProperties();
         assertThat(PropertyValidator.collectErrors(p, 8081, "9999", "health,env", false))
-                .hasSizeGreaterThanOrEqualTo(5);
+                .hasSizeGreaterThanOrEqualTo(4)
+                .anyMatch(e -> e.contains("gateway.admin.port"))
+                .anyMatch(e -> e.contains("master-key"))
+                .anyMatch(e -> e.contains("management.server.port"))
+                .anyMatch(e -> e.contains("disallowed endpoint"));
         assertThat(VALID_KEY).isNotBlank();
     }
 }
