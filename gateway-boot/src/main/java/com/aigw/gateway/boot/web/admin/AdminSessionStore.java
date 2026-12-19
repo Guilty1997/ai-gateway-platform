@@ -17,6 +17,7 @@ public class AdminSessionStore {
 
     private static final String SESSION_KEY = "aigw.admin.session";
     private static final String CSRF_KEY = "aigw.admin.csrf";
+    private static final int CSRF_TOKEN_BYTES = 32;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     /** 登录成功后调用：更换 session id 防会话固定，写入身份与 CSRF token，返回 token。 */
@@ -44,7 +45,7 @@ public class AdminSessionStore {
     }
 
     private static String newCsrfToken() {
-        byte[] bytes = new byte[32];
+        byte[] bytes = new byte[CSRF_TOKEN_BYTES];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
