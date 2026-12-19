@@ -1,0 +1,38 @@
+# 构建产物
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# 本地环境与密钥
+.env
+*.local
+*.log
+logs/
+
+# 前端管理台（web/admin-ui，独立 npm 工程）
+node_modules/
+dist/
+playwright-report/
+test-results/
+.env.*
+
+# 临时验证工程（P0-0 已完成，不再纳入版本控制）
+verify-p0-0/
+
+# WorkBuddy 本地目录（工作记忆/配置，整个目录不入库）
+.workbuddy/
+
+# OS
+.DS_Store
+Thumbs.db

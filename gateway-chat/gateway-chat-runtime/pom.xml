@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.aigw</groupId>
+    <artifactId>ai-gateway-platform</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>gateway-chat-runtime</artifactId>
+  <name>gateway-chat-runtime</name>
+  <description>对话家族编排（gateway-chat/ 子模块）：ChatOrchestrator/Idempotency/SSE/ToolLoop；禁止依赖 Spring AI 适配</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-chat-conversation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-model-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-tool-runtime</artifactId>
+    </dependency>
+    <!-- 仅用于 SseSession 的 SseEmitter；不得引入 Spring MVC 控制器/自动配置 -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webmvc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>ban-ai-jdbc-boot-starters</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>org.springframework.ai:*</exclude>
+                    <exclude>com.aigw:gateway-model-springai</exclude>
+                    <exclude>org.springframework.boot:spring-boot-starter-web</exclude>
+                    <exclude>org.springframework.boot:spring-boot-starter-jdbc</exclude>
+                    <exclude>org.postgresql:postgresql</exclude>
+                  </excludes>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

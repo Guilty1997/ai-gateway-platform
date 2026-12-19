@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.aigw</groupId>
+    <artifactId>ai-gateway-platform</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>gateway-model</artifactId>
+  <packaging>pom</packaging>
+  <name>gateway-model</name>
+  <description>模型家族聚合 POM：只做聚合，不写业务依赖；子模块为 gateway-model-core 与 gateway-model-springai</description>
+
+  <modules>
+    <module>gateway-model-core</module>
+    <module>gateway-model-springai</module>
+  </modules>
+</project>

@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.gw-page {
+  padding: 20px 24px;
+}
+
+.gw-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.gw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.gw-unlock {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: #f5f6f8;
+}
+
+.gw-unlock-card {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+}
+
+.gw-placeholder {
+  max-width: 860px;
+}
+
+.gw-code {
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+}

@@ -1,0 +1,10 @@
+AI 网关平台（ai-gateway-platform）
+Copyright 2026 ai-gateway-platform contributors
+
+本产品设计过程中参考了开源项目 aizuda/snail-ai 的设计思想，
+但未复制、改写或分发其任何源代码、数据库结构、前端资源、注释或文档内容。
+
+本产品包含的第三方组件及其许可证清单由构建过程自动生成：
+  - 聚合 SBOM:           target/sbom.json（CycloneDX）
+  - 第三方许可证清单:    target/third-party-licenses.md
+两者均在 `mvn verify` 时由 tools/license_audit.py 按白名单校验后产出。

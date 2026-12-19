@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.aigw</groupId>
+    <artifactId>ai-gateway-platform</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>gateway-boot</artifactId>
+  <name>gateway-boot</name>
+  <description>唯一可执行 jar：Web 接入层、管理端口、装配、Flyway 与配置；唯一装配 gateway-model-springai 的模块</description>
+
+  <dependencies>
+    <!-- 顶层家族入口：其余内部依赖通过传递获得，避免 boot 直接耦合家族内部实现 -->
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-chat-runtime</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-model-springai</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-auth</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-audit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.aigw</groupId>
+      <artifactId>gateway-infra</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-flyway</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit-junit5</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>ai-gateway-platform</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

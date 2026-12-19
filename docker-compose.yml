@@ -1,0 +1,46 @@
+# 本地联调：PostgreSQL 16 + 网关（先执行 `mvn verify` 产出 gateway-boot/target/ai-gateway-platform.jar）
+# 必需环境变量（可写入同目录 .env）：
+#   GATEWAY_DB_PASSWORD      数据库密码
+#   GATEWAY_ADMIN_TOKEN      管理端口令牌（>= 32 字符）
+#   GATEWAY_MASTER_KEY       Base64 编码的 32 字节密钥（openssl rand -base64 32）
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ai_gateway
+      POSTGRES_USER: ai_gateway
+      POSTGRES_PASSWORD: ${GATEWAY_DB_PASSWORD:?set GATEWAY_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      # 仅绑定宿主机回环，避免把开发库暴露到局域网
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_gateway -d ai_gateway"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GATEWAY_DB_URL: jdbc:postgresql://postgres:5432/ai_gateway
+      GATEWAY_DB_USER: ai_gateway
+      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?set GATEWAY_DB_PASSWORD}
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:?set GATEWAY_ADMIN_TOKEN}
+      GATEWAY_MASTER_KEY: ${GATEWAY_MASTER_KEY:?set GATEWAY_MASTER_KEY}
+      # 容器内允许管理端口绑定 0.0.0.0（PropertyValidator 仅在 GATEWAY_IN_CONTAINER=true 时放行）
+      GATEWAY_IN_CONTAINER: "true"
+    # server.port=8080，admin.port=8081；仅覆盖管理端口监听地址，宿主机侧仍只发布到 127.0.0.1:8081
+    command: ["--gateway.admin.bind-address=0.0.0.0"]
+    ports:
+      - "8080:8080"
+      - "127.0.0.1:8081:8081"
+
+volumes:
+  postgres-data:
