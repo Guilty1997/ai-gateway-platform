@@ -17,9 +17,9 @@ describe('管理端 API 客户端', () => {
   });
 
   it('登录成功写入身份与 CSRF token，凭据不带 Bearer 且不使用 localStorage', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse(200, { userId: 1, username: 'admin', csrfToken: 'csrf-1' }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(200, { userId: 1, username: 'admin', csrfToken: 'csrf-1' }));
     vi.stubGlobal('fetch', fetchMock);
 
     const identity = await login('admin', 'InitPass123456');
@@ -55,10 +55,15 @@ describe('管理端 API 客户端', () => {
     setIdentity({ userId: 1, username: 'admin', csrfToken: 'csrf-1' });
     const unauthorized = vi.fn();
     setUnauthorizedHandler(unauthorized);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, {
-      code: '40111',
-      message: '未登录或会话已失效',
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(401, {
+          code: '40111',
+          message: '未登录或会话已失效',
+        }),
+      ),
+    );
 
     await expect(api.get('/admin/apps')).rejects.toMatchObject({ code: '40111', status: 401 });
 
@@ -69,10 +74,15 @@ describe('管理端 API 客户端', () => {
   it('登录失败 401 不触发全局跳登录，并抛出统一错误信息', async () => {
     const unauthorized = vi.fn();
     setUnauthorizedHandler(unauthorized);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, {
-      code: '40112',
-      message: '用户名或密码错误',
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(401, {
+          code: '40112',
+          message: '用户名或密码错误',
+        }),
+      ),
+    );
 
     const error = await login('admin', 'wrong').catch((e: unknown) => e);
 
@@ -86,10 +96,15 @@ describe('管理端 API 客户端', () => {
   it('fetchSession 未登录返回 null 且不触发跳登录', async () => {
     const unauthorized = vi.fn();
     setUnauthorizedHandler(unauthorized);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, {
-      code: '40111',
-      message: '未登录或会话已失效',
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(401, {
+          code: '40111',
+          message: '未登录或会话已失效',
+        }),
+      ),
+    );
 
     await expect(fetchSession()).resolves.toBeNull();
     expect(unauthorized).not.toHaveBeenCalled();

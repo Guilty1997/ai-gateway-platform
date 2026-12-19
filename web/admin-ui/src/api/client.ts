@@ -43,8 +43,12 @@ interface RequestOptions {
   authEndpoint?: boolean;
 }
 
-async function request<T>(path: string, query: PageQuery | undefined, init: RequestInit,
-                          options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  query: PageQuery | undefined,
+  init: RequestInit,
+  options: RequestOptions = {},
+): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -115,7 +119,8 @@ export const api = {
 
 /** 登录：成功写入身份与 CSRF token；失败不触发全局跳登录。 */
 export function login(username: string, password: string): Promise<AdminIdentity> {
-  return bare.post<AdminIdentity>('/admin/auth/login', { username, password }, undefined, { authEndpoint: true })
+  return bare
+    .post<AdminIdentity>('/admin/auth/login', { username, password }, undefined, { authEndpoint: true })
     .then((identity) => {
       setIdentity(identity);
       return identity;
@@ -138,6 +143,7 @@ export async function fetchSession(): Promise<AdminIdentity | null> {
 }
 
 export function logout(): Promise<void> {
-  return bare.post<void>('/admin/auth/logout', undefined, undefined, { authEndpoint: true })
+  return bare
+    .post<void>('/admin/auth/logout', undefined, undefined, { authEndpoint: true })
     .finally(() => setIdentity(null));
 }

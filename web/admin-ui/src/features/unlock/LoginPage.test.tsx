@@ -35,10 +35,15 @@ describe('LoginPage', () => {
   });
 
   it('用户名或密码错误时展示统一错误提示', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, {
-      code: '40112',
-      message: '用户名或密码错误',
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(401, {
+          code: '40112',
+          message: '用户名或密码错误',
+        }),
+      ),
+    );
 
     renderLogin();
     submit('admin', 'wrong-password');
@@ -48,11 +53,16 @@ describe('LoginPage', () => {
   });
 
   it('登录成功跳转到 /dashboard', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(200, {
-      userId: 1,
-      username: 'admin',
-      csrfToken: 'csrf-123',
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(200, {
+          userId: 1,
+          username: 'admin',
+          csrfToken: 'csrf-123',
+        }),
+      ),
+    );
 
     renderLogin();
     submit('admin', 'InitPass123456');

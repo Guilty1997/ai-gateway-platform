@@ -7,7 +7,9 @@ import { LoginPage } from '../features/unlock/LoginPage';
 import { fetchSession, setUnauthorizedHandler } from '../api/client';
 import { useAdminIdentity } from './auth';
 
-const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const DashboardPage = lazy(() =>
+  import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
 const AppsPage = lazy(() => import('../features/apps/AppsPage').then((m) => ({ default: m.AppsPage })));
 const ModelsPage = lazy(() => import('../features/models/ModelsPage').then((m) => ({ default: m.ModelsPage })));
 const AgentsPage = lazy(() => import('../features/agents/AgentsPage').then((m) => ({ default: m.AgentsPage })));
@@ -81,9 +83,7 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <Suspense fallback={<Loading />}>
-        {ready ? <AppRoutes /> : <Loading />}
-      </Suspense>
+      <Suspense fallback={<Loading />}>{ready ? <AppRoutes /> : <Loading />}</Suspense>
     </BrowserRouter>
   );
 }
