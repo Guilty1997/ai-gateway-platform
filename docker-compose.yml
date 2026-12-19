@@ -1,8 +1,9 @@
 # 本地联调：PostgreSQL 16 + 网关（先执行 `mvn verify` 产出 gateway-boot/target/ai-gateway-platform.jar）
 # 必需环境变量（可写入同目录 .env）：
-#   GATEWAY_DB_PASSWORD      数据库密码
-#   GATEWAY_ADMIN_TOKEN      管理端口令牌（>= 32 字符）
-#   GATEWAY_MASTER_KEY       Base64 编码的 32 字节密钥（openssl rand -base64 32）
+#   GATEWAY_DB_PASSWORD             数据库密码
+#   GATEWAY_MASTER_KEY              Base64 编码的 32 字节密钥（openssl rand -base64 32）
+#   GATEWAY_ADMIN_INITIAL_USER      初始管理员用户名（仅空库引导创建一次，成对配置）
+#   GATEWAY_ADMIN_INITIAL_PASSWORD  初始管理员密码（≥12 位且不等于用户名）
 services:
   postgres:
     image: postgres:16-alpine
@@ -32,10 +33,13 @@ services:
       GATEWAY_DB_URL: jdbc:postgresql://postgres:5432/ai_gateway
       GATEWAY_DB_USER: ai_gateway
       GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?set GATEWAY_DB_PASSWORD}
-      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:?set GATEWAY_ADMIN_TOKEN}
       GATEWAY_MASTER_KEY: ${GATEWAY_MASTER_KEY:?set GATEWAY_MASTER_KEY}
+      GATEWAY_ADMIN_INITIAL_USER: ${GATEWAY_ADMIN_INITIAL_USER:?set GATEWAY_ADMIN_INITIAL_USER}
+      GATEWAY_ADMIN_INITIAL_PASSWORD: ${GATEWAY_ADMIN_INITIAL_PASSWORD:?set GATEWAY_ADMIN_INITIAL_PASSWORD}
       # 容器内允许管理端口绑定 0.0.0.0（PropertyValidator 仅在 GATEWAY_IN_CONTAINER=true 时放行）
       GATEWAY_IN_CONTAINER: "true"
+      # 本地联调默认 HTTP，Secure 设 false；生产经 Nginx HTTPS 反代时必须设 true
+      GATEWAY_SESSION_COOKIE_SECURE: ${GATEWAY_SESSION_COOKIE_SECURE:-false}
     # server.port=8080，admin.port=8081；仅覆盖管理端口监听地址，宿主机侧仍只发布到 127.0.0.1:8081
     command: ["--gateway.admin.bind-address=0.0.0.0"]
     ports:

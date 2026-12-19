@@ -18,6 +18,7 @@ EXPOSE 8080 8081
 
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8"
 
-# 必须通过环境变量注入：GATEWAY_ADMIN_TOKEN、GATEWAY_MASTER_KEY、GATEWAY_DB_PASSWORD；
+# 必须通过环境变量注入：GATEWAY_MASTER_KEY、GATEWAY_DB_PASSWORD；
+# 空库引导首个管理员可选配 GATEWAY_ADMIN_INITIAL_USER / GATEWAY_ADMIN_INITIAL_PASSWORD；
 # 容器内若管理端口需被宿主机访问，还需 GATEWAY_IN_CONTAINER=true + --gateway.admin.bind-address=0.0.0.0
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

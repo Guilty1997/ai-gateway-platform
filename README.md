@@ -1,11 +1,11 @@
 # AI 网关平台（ai-gateway-platform）
 
-多模块模块化单体（JDK 21 / Spring Boot 4.2.0 / Spring AI 2.1.0 / PostgreSQL / Spring JDBC `JdbcClient`），当前处于 **P0 骨架** 阶段（可启动空壳，业务能力在后续阶段按详细设计 §15.1 落地）。
+多模块模块化单体（JDK 21 / Spring Boot 4.2.0 / Spring AI 2.1.0 / PostgreSQL / Spring JDBC `JdbcClient`），当前处于 **P0 骨架** 阶段（可启动空壳，业务能力在后续阶段按详细设计 §15.1 落地）；管理台已落地账号密码登录闭环（见下文「管理台登录」）。
 
 ## 文档
 
 - `docs/需求文档.md`（v0.9 定稿）
-- `docs/详细设计文档.md`（v2.7，含 §17 前端管理台 SPA）
+- `docs/详细设计文档.md`（v2.8，含 §17 前端管理台 SPA 与管理端账号密码登录）
 - `docs/版本前置验证.md`（P0-0 技术验证记录）
 
 ## 模块（顶层 8 个入口 / 14 个子工程 + 根工程）
@@ -28,7 +28,7 @@
 
 `web/admin-ui/` 是独立的 React + TypeScript + Vite + Ant Design SPA（内部管理控制台），`deploy/nginx/admin.conf` 提供同源反代与安全头；两者都不进入 Maven reactor，后端 `mvn verify` 不受影响。SSO 登录页继续由 Spring MVC/Thymeleaf 在业务端口提供，不合并进 SPA。详见 `docs/详细设计文档.md` §17。
 
-当前为 P0 骨架：解锁页、内存 Token 客户端、统一错误解析、路由与布局、11 个页面占位已建；P1/P2 随管理 API 与审计接口填充。Token 只放内存（可选 sessionStorage），不进构建产物/localStorage/URL/日志；管理台仅内网 HTTPS 访问。
+当前已具备管理台账号密码登录闭环：登录页（`/login`）、HttpOnly Session Cookie 登录态、统一错误解析、路由与布局、业务页面占位已建；管理 API 与审计接口随 P1/P2 填充。浏览器不保存任何凭据（仅 HttpOnly Cookie），CSRF token 只放内存、不落 localStorage；管理台仅内网 HTTPS 访问。
 
 ```bash
 cd web/admin-ui
@@ -106,4 +106,28 @@ docker compose up --build
 
 ### 必备环境变量
 
-`GATEWAY_ADMIN_TOKEN`（≥32 字符）、`GATEWAY_MASTER_KEY`（Base64 编码的 32 字节）为启动强校验项，缺失或格式不对应用将拒绝启动；数据库通过 `GATEWAY_DB_URL` / `GATEWAY_DB_USER` / `GATEWAY_DB_PASSWORD` 配置。生成方式见 `.env.example` 注释。
+`GATEWAY_MASTER_KEY`（Base64 编码的 32 字节）为启动强校验项，缺失或格式不对应用将拒绝启动；数据库通过 `GATEWAY_DB_URL` / `GATEWAY_DB_USER` / `GATEWAY_DB_PASSWORD` 配置。生成方式见 `.env.example` 注释。
+
+管理端使用**账号密码登录**（已彻底移除共享 `GATEWAY_ADMIN_TOKEN`）：
+
+- `GATEWAY_ADMIN_INITIAL_USER` / `GATEWAY_ADMIN_INITIAL_PASSWORD`：仅在 `platform_user` 空库时引导创建首个管理员，须成对配置（密码 ≥12 位且不能等于用户名）；已有用户时忽略。本阶段未提供改密/用户管理接口，初始密码请妥善保管。
+- `GATEWAY_SESSION_COOKIE_SECURE`：Session Cookie 的 `Secure` 标志。本地 HTTP 开发设 `false`；生产 HTTPS 必须 `true`（默认 `true`）。
+
+## 管理台登录
+
+管理台前端在 `web/admin-ui/`（React SPA），启动后访问开发服务器（`npm run dev`，默认 `http://localhost:5173`），生产由内部 Nginx 同源托管。
+
+1. 首次启动：配置 `GATEWAY_ADMIN_INITIAL_USER` / `GATEWAY_ADMIN_INITIAL_PASSWORD`，应用启动时在空库上创建首个管理员，并打印日志提示尽快更换初始密码。
+2. 登录页 `/login` 输入用户名+密码 → `POST /admin/auth/login`，成功下发 HttpOnly + SameSite=Lax Session Cookie（`changeSessionId()` 防会话固定）并返回 CSRF token，跳转 `/dashboard`。
+3. 后续请求同源自动携带 Cookie；写操作（POST/PUT/PATCH/DELETE）自动带 `X-CSRF-Token`；遇到 401 清空前端登录态并回 `/login`；空闲 30 分钟由服务端 Session 超时失效。
+4. 连续 5 次登录失败锁定 15 分钟（`ip|username` 维度，返回 429/40113）；登录失败统一 40112「用户名或密码错误」，不区分用户名不存在与密码错误。
+
+后端管理端接口（均仅管理端口 8081）：
+
+| 接口 | 说明 |
+|---|---|
+| `POST /admin/auth/login` | 用户名+密码登录，成功返回 `{userId, username, csrfToken}` 并下发会话 Cookie；连续失败 5 次锁 15 分钟 |
+| `GET /admin/auth/session` | 查询当前登录态（whoami），未登录 40111 |
+| `POST /admin/auth/logout` | 登出，销毁会话（204） |
+
+> 本阶段只做登录闭环与初始管理员引导；用户 CRUD、改密/重置密码、SSO 留待后续阶段。管理审计 `admin_audit_log.operator` 记录当前登录用户名（不再是 token 指纹）。
