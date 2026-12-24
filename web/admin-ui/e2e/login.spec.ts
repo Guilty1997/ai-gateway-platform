@@ -6,7 +6,7 @@ test('登录页拒绝错误密码且不写 localStorage', async ({ page }) => {
 
   await page.getByPlaceholder('管理员用户名').fill('admin');
   await page.getByPlaceholder('密码').fill('wrong-password');
-  await page.getByRole('button', { name: '登录' }).click();
+  await page.getByRole('button', { name: /登\s*录/ }).click();
 
   await expect(page.getByRole('alert')).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
