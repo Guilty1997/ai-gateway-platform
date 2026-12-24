@@ -39,7 +39,7 @@ public class AdminLoginService {
             throw new ApiException(ErrorCode.ADMIN_LOGIN_LOCKED);
         }
         Optional<PlatformUser> found = users.findByUsername(username);
-        boolean ok = found.filter(PlatformUser::enabled)
+        boolean ok = found.filter(PlatformUser::enabledAdmin)
                 .map(u -> hasher.matches(rawPassword, u.passwordHash()))
                 .orElse(false);
         if (!ok) {
@@ -51,7 +51,7 @@ public class AdminLoginService {
         }
         attempts.clear(key);
         PlatformUser user = found.orElseThrow();
-        return new AdminSession(user.id(), user.username());
+        return new AdminSession(user.id(), user.username(), user.role(), user.passwordChangedAt());
     }
 
     private static String key(String clientIp, String username) {

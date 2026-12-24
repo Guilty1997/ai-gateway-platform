@@ -1,20 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Alert,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Popconfirm,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from 'antd';
+import { Alert, Button, Drawer, Form, Input, Popconfirm, Space, Table, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
+import { useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../../api/client';
-import type { AppCreateRequest, AppView, PageResult, SecretResult } from '../../api/types';
+import type { AppCreateRequest, AppUserAuthMode, AppView, PageResult, SecretResult } from '../../api/types';
 import { appSchema } from '../../api/schemas';
 import { SecretModal } from '../../components/SecretModal';
 
@@ -33,6 +23,7 @@ function lines(value: string | undefined): string[] {
 
 export function AppsPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [form] = Form.useForm<AppFormValues>();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [secret, setSecret] = useState<SecretResult | null>(null);
@@ -67,9 +58,16 @@ export function AppsPage() {
       title: '状态',
       dataIndex: 'status',
       width: 100,
-      render: (value: AppView['status']) => (
-        <Tag color={value === 'ENABLED' ? 'green' : 'red'}>{value}</Tag>
-      ),
+      render: (value: AppView['status']) => <Tag color={value === 'ENABLED' ? 'green' : 'red'}>{value}</Tag>,
+    },
+    {
+      title: '业务用户准入',
+      dataIndex: 'userAuthMode',
+      width: 150,
+      render: (value?: AppUserAuthMode) => {
+        const mode = value ?? 'ENFORCED';
+        return <Tag color={mode === 'ENFORCED' ? 'blue' : 'orange'}>{mode}</Tag>;
+      },
     },
     {
       title: 'IP 白名单',
@@ -79,13 +77,18 @@ export function AppsPage() {
     {
       title: '操作',
       key: 'actions',
-      width: 130,
+      width: 240,
       render: (_, record) => (
-        <Popconfirm title="重置后旧 Secret 立即失效，确认继续？" onConfirm={() => resetSecret.mutate(record.appId)}>
-          <Button size="small" danger loading={resetSecret.isPending}>
-            重置 Secret
+        <Space>
+          <Button size="small" onClick={() => navigate(`/apps/${encodeURIComponent(record.appId)}/users`)}>
+            业务用户
           </Button>
-        </Popconfirm>
+          <Popconfirm title="重置后旧 Secret 立即失效，确认继续？" onConfirm={() => resetSecret.mutate(record.appId)}>
+            <Button size="small" danger loading={resetSecret.isPending}>
+              重置 Secret
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -112,8 +115,23 @@ export function AppsPage() {
           新建应用
         </Button>
       </div>
-      {error && <Alert type="error" showIcon message={error} closable onClose={() => setError(null)} style={{ marginBottom: 16 }} />}
-      <Table rowKey="appId" columns={columns} dataSource={apps.data?.items ?? []} loading={apps.isLoading} pagination={false} />
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          message={error}
+          closable
+          onClose={() => setError(null)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+      <Table
+        rowKey="appId"
+        columns={columns}
+        dataSource={apps.data?.items ?? []}
+        loading={apps.isLoading}
+        pagination={false}
+      />
 
       <Drawer title="新建应用" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={520} destroyOnHidden>
         <Form form={form} layout="vertical" onFinish={(v) => void onCreate(v)}>

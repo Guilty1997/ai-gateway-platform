@@ -2,12 +2,17 @@ package com.aigw.gateway.boot;
 
 import com.aigw.gateway.core.model.AgentConfig;
 import com.aigw.gateway.core.model.AppRecord;
+import com.aigw.gateway.core.model.AppUser;
+import com.aigw.gateway.core.model.AppUserUpsert;
 import com.aigw.gateway.core.model.ModelConfigRecord;
+import com.aigw.gateway.core.port.out.AdminAuditRepository;
 import com.aigw.gateway.core.port.out.AgentRepository;
 import com.aigw.gateway.core.port.out.AppRepository;
+import com.aigw.gateway.core.port.out.AppUserRepository;
 import com.aigw.gateway.core.port.out.InvokeLogRepository;
 import com.aigw.gateway.core.port.out.ModelConfigRepository;
 import com.aigw.gateway.core.port.out.PlatformUserRepository;
+import com.aigw.gateway.core.port.out.SsoTicketRepository;
 import com.aigw.gateway.infra.crypto.AesGcmCryptoService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -39,8 +44,14 @@ import javax.crypto.spec.SecretKeySpec;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -55,7 +66,9 @@ import static org.mockito.Mockito.when;
                 "spring.autoconfigure.exclude="
                         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
                         + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration",
-                "server.servlet.session.cookie.secure=false"
+                "server.servlet.session.cookie.secure=false",
+                "gateway.rate-limit.app-qps=100",
+                "gateway.rate-limit.unauth-ip-qps=100"
         })
 class ChatContractTest {
 
@@ -110,6 +123,9 @@ class ChatContractTest {
     @MockitoBean AgentRepository agentRepository;
     @MockitoBean ModelConfigRepository modelConfigRepository;
     @MockitoBean InvokeLogRepository invokeLogRepository;
+    @MockitoBean AppUserRepository appUserRepository;
+    @MockitoBean SsoTicketRepository ssoTicketRepository;
+    @MockitoBean AdminAuditRepository adminAuditRepository;
 
     @LocalServerPort int businessPort;
 
@@ -117,8 +133,11 @@ class ChatContractTest {
     void stubRepositories() {
         lastModelRequest.set("");
         when(appRepository.findByAppId(APP_ID)).thenReturn(Optional.of(new AppRecord(
-                APP_ID, ENC_SECRET, "契约测试应用", "ENABLED", List.of(), List.of(), false)));
+                APP_ID, ENC_SECRET, "契约测试应用", "ENABLED", List.of(), List.of(), "ENFORCED", false)));
         when(appRepository.findByAppId("app_notexist")).thenReturn(Optional.empty());
+        when(appUserRepository.findByAppIdAndOpenId(APP_ID, USER_ID)).thenReturn(Optional.of(new AppUser(
+                1L, APP_ID, USER_ID, "契约测试用户", "ENABLED", null,
+                java.time.Instant.now(), java.time.Instant.now())));
         when(agentRepository.findById(anyLong())).thenReturn(Optional.of(new AgentConfig(
                 1L, "agent", "sys", 1L, List.of(), false, "ENABLED", 5, 20, 8192)));
         when(agentRepository.isAuthorized(anyString(), anyLong())).thenReturn(true);
@@ -187,11 +206,113 @@ class ChatContractTest {
                 response.body());
     }
 
+    @Test
+    void unregisteredUserReturns40302WithoutConsumingNonce() throws Exception {
+        when(appUserRepository.findByAppIdAndOpenId(APP_ID, USER_ID)).thenReturn(Optional.empty());
+        String body = "{\"agentId\":\"1\",\"message\":\"hello\",\"stream\":false}";
+        String nonce = "contract-nonce-000006";
+
+        CallResult rejected = signedCall(APP_ID, USER_ID, SECRET, body, nonce);
+        assertEquals(403, rejected.status());
+        assertTrue(rejected.body().contains("\"code\":\"40302\""));
+        verify(invokeLogRepository, never()).insert(any());
+
+        when(appUserRepository.findByAppIdAndOpenId(APP_ID, USER_ID)).thenReturn(Optional.of(new AppUser(
+                1L, APP_ID, USER_ID, "契约测试用户", "ENABLED", null,
+                java.time.Instant.now(), java.time.Instant.now())));
+        CallResult accepted = signedCall(APP_ID, USER_ID, SECRET, body, nonce);
+        assertEquals(200, accepted.status());
+    }
+
+    @Test
+    void disabledUserReturns40302() throws Exception {
+        when(appUserRepository.findByAppIdAndOpenId(APP_ID, USER_ID)).thenReturn(Optional.of(new AppUser(
+                1L, APP_ID, USER_ID, "契约测试用户", "DISABLED", null,
+                java.time.Instant.now(), java.time.Instant.now())));
+        String body = "{\"agentId\":\"1\",\"message\":\"hello\",\"stream\":false}";
+
+        CallResult rejected = signedCall(APP_ID, USER_ID, SECRET, body, "contract-nonce-000007");
+        assertEquals(403, rejected.status());
+        assertTrue(rejected.body().contains("\"code\":\"40302\""));
+        verify(invokeLogRepository, never()).insert(any());
+    }
+
+    @Test
+    void passthroughModeKeepsLegacyUnregisteredUserBehavior() throws Exception {
+        when(appRepository.findByAppId(APP_ID)).thenReturn(Optional.of(new AppRecord(
+                APP_ID, ENC_SECRET, "契约测试应用", "ENABLED", List.of(), List.of(), "PASSTHROUGH", false)));
+        when(appUserRepository.findByAppIdAndOpenId(APP_ID, USER_ID)).thenReturn(Optional.empty());
+        String body = "{\"agentId\":\"1\",\"message\":\"hello\",\"stream\":false}";
+
+        CallResult accepted = signedCall(APP_ID, USER_ID, SECRET, body, "contract-nonce-000008");
+        assertEquals(200, accepted.status());
+    }
+
+    @Test
+    void appUserSyncUpsertsOnlyVerifiedAppAndNeverWritesInvokeLog() throws Exception {
+        String body = "{\"users\":[{\"openId\":\"u1\",\"displayName\":\"Alice\",\"status\":\"ENABLED\"}]}";
+
+        CallResult result = signedPost("/api/app/users/sync", APP_ID, "ops", SECRET,
+                body, "sync-nonce-000001");
+
+        assertEquals(200, result.status());
+        assertTrue(result.body().contains("\"upserted\":1"));
+        verify(appUserRepository).upsertAll(eq(APP_ID), eq(List.of(new AppUserUpsert("u1", "Alice", "ENABLED"))));
+        verify(invokeLogRepository, never()).insert(any());
+    }
+
+    @Test
+    void appUserSyncRejectsAppIdOverrideAndMoreThan500Users() throws Exception {
+        CallResult override = signedPost("/api/app/users/sync", APP_ID, "ops", SECRET,
+                "{\"appId\":\"app_other\",\"users\":[]}", "sync-nonce-000002");
+        assertEquals(400, override.status());
+        assertTrue(override.body().contains("\"code\":\"40001\""));
+
+        StringBuilder users = new StringBuilder("{\"users\":[");
+        for (int i = 0; i < 501; i++) {
+            if (i > 0) {
+                users.append(',');
+            }
+            users.append("{\"openId\":\"u").append(i).append("\",\"status\":\"ENABLED\"}");
+        }
+        users.append("]}");
+        CallResult tooMany = signedPost("/api/app/users/sync", APP_ID, "ops", SECRET,
+                users.toString(), "sync-nonce-000003");
+        assertEquals(400, tooMany.status());
+        assertTrue(tooMany.body().contains("\"code\":\"40001\""));
+        verify(appUserRepository, never()).upsertAll(anyString(), anyList());
+        verify(invokeLogRepository, never()).insert(any());
+    }
+
+    @Test
+    void appUserSyncRejectsBadSignatureAndReplayedNonceWithoutInvokeLog() throws Exception {
+        String body = "{\"users\":[]}";
+        CallResult badSignature = signedPost("/api/app/users/sync", APP_ID, "ops", "wrong-secret",
+                body, "sync-nonce-000004");
+        assertEquals(401, badSignature.status());
+        assertTrue(badSignature.body().contains("\"code\":\"40102\""));
+
+        CallResult first = signedPost("/api/app/users/sync", APP_ID, "ops", SECRET,
+                body, "sync-nonce-000005");
+        CallResult replay = signedPost("/api/app/users/sync", APP_ID, "ops", SECRET,
+                body, "sync-nonce-000005");
+        assertEquals(200, first.status());
+        assertEquals(401, replay.status());
+        assertTrue(replay.body().contains("\"code\":\"40104\""));
+        verify(appUserRepository, times(1)).upsertAll(eq(APP_ID), anyList());
+        verify(invokeLogRepository, never()).insert(any());
+    }
+
     private CallResult signedCall(String appId, String userId, String secret,
+                                  String body, String nonce) throws Exception {
+        return signedPost("/api/ai/chat", appId, userId, secret, body, nonce);
+    }
+
+    private CallResult signedPost(String path, String appId, String userId, String secret,
                                   String body, String nonce) throws Exception {
         byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
         String ts = String.valueOf(System.currentTimeMillis());
-        String canonical = String.join("\n", "POST", "/api/ai/chat", appId, userId, ts, nonce,
+        String canonical = String.join("\n", "POST", path, appId, userId, ts, nonce,
                 HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bodyBytes)));
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -199,7 +320,7 @@ class ChatContractTest {
                 mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8)));
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://127.0.0.1:" + businessPort + "/api/ai/chat"))
+                .uri(URI.create("http://127.0.0.1:" + businessPort + path))
                 .header("Content-Type", "application/json")
                 .header("X-App-Id", appId)
                 .header("X-User-Id", userId)

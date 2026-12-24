@@ -7,7 +7,7 @@ describe('管理端登录态', () => {
     expect(getIdentity()).toBeNull();
     expect(getCsrfToken()).toBeNull();
 
-    setIdentity({ userId: 1, username: 'admin', csrfToken: 'csrf-abc' });
+    setIdentity({ userId: 1, username: 'admin', role: 'ADMIN', csrfToken: 'csrf-abc' });
     expect(getIdentity()?.username).toBe('admin');
     expect(getCsrfToken()).toBe('csrf-abc');
 

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { PlatformUserRole } from '../api/types';
 
 /**
  * 管理端登录态（账号密码 + HttpOnly Session Cookie）。
@@ -9,6 +10,7 @@ import { useSyncExternalStore } from 'react';
 export interface AdminIdentity {
   userId: number;
   username: string;
+  role: PlatformUserRole;
   csrfToken: string;
 }
 

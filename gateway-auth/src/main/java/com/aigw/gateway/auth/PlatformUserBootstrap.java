@@ -1,6 +1,7 @@
 package com.aigw.gateway.auth;
 
 import com.aigw.gateway.core.config.GatewayProperties;
+import com.aigw.gateway.core.model.PlatformUserRole;
 import com.aigw.gateway.core.port.PasswordHasher;
 import com.aigw.gateway.core.port.out.PlatformUserRepository;
 import org.slf4j.Logger;
@@ -43,7 +44,7 @@ public class PlatformUserBootstrap implements ApplicationRunner {
                     + "set GATEWAY_ADMIN_INITIAL_USER / GATEWAY_ADMIN_INITIAL_PASSWORD to bootstrap");
             return;
         }
-        long id = users.insert(username.trim(), hasher.hash(password));
+        long id = users.insert(username.trim(), hasher.hash(password), PlatformUserRole.ADMIN);
         log.warn("Initial admin '{}' created from environment (id={}); "
                 + "change the initial password as soon as possible", username.trim(), id);
     }

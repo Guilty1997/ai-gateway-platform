@@ -1,24 +1,41 @@
 package com.aigw.gateway.boot.web.admin;
 
 import com.aigw.gateway.core.model.AdminSession;
+import com.aigw.gateway.core.model.PlatformUser;
+import com.aigw.gateway.core.model.PlatformUserRole;
+import com.aigw.gateway.core.port.out.PlatformUserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpSession;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.Ordered;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.time.Instant;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class AdminAuthFilterTest {
 
     private static final int ADMIN_PORT = 8081;
     private static final int BUSINESS_PORT = 8080;
+    private static final Instant PASSWORD_STAMP = Instant.parse("2026-12-24T00:00:00Z");
 
     private final AdminSessionStore sessions = new AdminSessionStore();
-    private final AdminAuthFilter filter = new AdminAuthFilter(ADMIN_PORT, sessions);
+    private PlatformUserRepository users;
+    private AdminAuthFilter filter;
+
+    @BeforeEach
+    void setUp() {
+        users = mock(PlatformUserRepository.class);
+        stubUser(PlatformUserRole.ADMIN, PlatformUser.STATUS_ENABLED, PASSWORD_STAMP);
+        filter = new AdminAuthFilter(ADMIN_PORT, sessions, users);
+    }
 
     @Test
     void rejectsMissingSessionOnAdminPort() throws Exception {
@@ -35,7 +52,7 @@ class AdminAuthFilterTest {
     }
 
     @Test
-    void passesWithValidSessionAndExposesIdentity() throws Exception {
+    void passesWithValidSessionAndExposesPrincipal() throws Exception {
         MockHttpServletRequest req = request("GET", "/admin/apps", ADMIN_PORT);
         HttpSession session = login(req);
         MockHttpServletRequest second = request("GET", "/admin/apps", ADMIN_PORT);
@@ -46,14 +63,16 @@ class AdminAuthFilterTest {
         filter.doFilter(second, resp, chain(chainCalled));
 
         assertThat(chainCalled).isTrue();
-        assertThat(second.getAttribute("adminSession")).isEqualTo(new AdminSession(1L, "admin"));
+        assertThat(second.getAttribute(AdminAuthFilter.PRINCIPAL_ATTRIBUTE))
+                .isEqualTo(new AdminSession(1L, "admin", PlatformUserRole.ADMIN, PASSWORD_STAMP));
+        assertThat(session.getAttribute("adminPrincipal")).isNotNull();
     }
 
     @Test
-    void whitelistedEndpointsPassWithoutSession() throws Exception {
+    void whitelistedEndpointsPassWithoutSessionButSessionRequiresPrincipal() throws Exception {
         assertPassesWithoutSession("POST", "/admin/auth/login");
         assertPassesWithoutSession("POST", "/admin/auth/logout");
-        assertPassesWithoutSession("GET", "/admin/auth/session");
+        assertThat(dispatch("GET", "/admin/auth/session", null).getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -70,8 +89,8 @@ class AdminAuthFilterTest {
 
     @Test
     void rejectsWriteWithoutCsrfToken() throws Exception {
-        MockHttpServletRequest req = request("POST", "/admin/apps", ADMIN_PORT);
-        HttpSession session = login(req);
+        MockHttpServletRequest first = request("POST", "/admin/apps", ADMIN_PORT);
+        HttpSession session = login(first);
         MockHttpServletRequest second = request("POST", "/admin/apps", ADMIN_PORT);
         second.setSession(session);
         MockHttpServletResponse resp = new MockHttpServletResponse();
@@ -86,8 +105,8 @@ class AdminAuthFilterTest {
 
     @Test
     void rejectsWriteWithWrongCsrfToken() throws Exception {
-        MockHttpServletRequest req = request("POST", "/admin/apps", ADMIN_PORT);
-        HttpSession session = login(req);
+        MockHttpServletRequest first = request("POST", "/admin/apps", ADMIN_PORT);
+        HttpSession session = login(first);
         MockHttpServletRequest second = request("POST", "/admin/apps", ADMIN_PORT);
         second.setSession(session);
         second.addHeader("X-CSRF-Token", "wrong-token");
@@ -102,8 +121,8 @@ class AdminAuthFilterTest {
 
     @Test
     void passesWriteWithValidCsrfToken() throws Exception {
-        MockHttpServletRequest req = request("POST", "/admin/apps", ADMIN_PORT);
-        HttpSession session = login(req);
+        MockHttpServletRequest first = request("POST", "/admin/apps", ADMIN_PORT);
+        HttpSession session = login(first);
         String csrf = sessions.csrfToken(session);
         MockHttpServletRequest second = request("POST", "/admin/apps", ADMIN_PORT);
         second.setSession(session);
@@ -115,6 +134,37 @@ class AdminAuthFilterTest {
 
         assertThat(chainCalled).isTrue();
         assertThat(resp.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void disabledAdminSessionIsInvalidatedWithoutClearingSsoPrincipal() throws Exception {
+        MockHttpServletRequest first = request("GET", "/admin/apps", ADMIN_PORT);
+        HttpSession session = login(first);
+        session.setAttribute("ssoPrincipal", "keep-me");
+        stubUser(PlatformUserRole.ADMIN, PlatformUser.STATUS_DISABLED, PASSWORD_STAMP);
+        MockHttpServletRequest second = request("GET", "/admin/apps", ADMIN_PORT);
+        second.setSession(session);
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        AtomicBoolean chainCalled = new AtomicBoolean();
+
+        filter.doFilter(second, resp, chain(chainCalled));
+
+        assertThat(chainCalled).isFalse();
+        assertThat(resp.getStatus()).isEqualTo(401);
+        assertThat(session.getAttribute("adminPrincipal")).isNull();
+        assertThat(session.getAttribute("ssoPrincipal")).isEqualTo("keep-me");
+    }
+
+    @Test
+    void demotedAdminAndPasswordChangeInvalidateOldSessions() throws Exception {
+        MockHttpServletRequest first = request("GET", "/admin/apps", ADMIN_PORT);
+        HttpSession session = login(first);
+        stubUser(PlatformUserRole.USER, PlatformUser.STATUS_ENABLED, PASSWORD_STAMP);
+        assertRejectedWithSession(session);
+
+        stubUser(PlatformUserRole.ADMIN, PlatformUser.STATUS_ENABLED, PASSWORD_STAMP.plusSeconds(1));
+        HttpSession secondSession = login(request("GET", "/admin/apps", ADMIN_PORT));
+        assertRejectedWithSession(secondSession);
     }
 
     @Test
@@ -145,19 +195,47 @@ class AdminAuthFilterTest {
         assertThat(filter.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE + 20);
     }
 
-    private void assertPassesWithoutSession(String method, String uri) throws Exception {
-        MockHttpServletRequest req = request(method, uri, ADMIN_PORT);
+    private void assertRejectedWithSession(HttpSession session) throws Exception {
+        MockHttpServletRequest req = request("GET", "/admin/apps", ADMIN_PORT);
+        req.setSession(session);
         MockHttpServletResponse resp = new MockHttpServletResponse();
         AtomicBoolean chainCalled = new AtomicBoolean();
 
         filter.doFilter(req, resp, chain(chainCalled));
 
-        assertThat(chainCalled).as(method + " " + uri).isTrue();
+        assertThat(chainCalled).isFalse();
+        assertThat(resp.getStatus()).isEqualTo(401);
+        assertThat(session.getAttribute("adminPrincipal")).isNull();
+    }
+
+    private void assertPassesWithoutSession(String method, String uri) throws Exception {
+        MockHttpServletResponse resp = dispatch(method, uri, null);
+        assertThat(resp.getStatus()).isEqualTo(200);
+    }
+
+    private MockHttpServletResponse dispatch(String method, String uri, HttpSession session) throws Exception {
+        MockHttpServletRequest req = request(method, uri, ADMIN_PORT);
+        if (session != null) {
+            req.setSession(session);
+        }
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        AtomicBoolean chainCalled = new AtomicBoolean();
+        filter.doFilter(req, resp, chain(chainCalled));
+        if (session == null && !"GET".equals(method) && !uri.endsWith("/session")) {
+            assertThat(chainCalled).isTrue();
+        }
+        return resp;
     }
 
     private HttpSession login(MockHttpServletRequest req) {
-        sessions.establish(req, new AdminSession(1L, "admin"));
+        sessions.establish(req, new AdminSession(1L, "admin", PlatformUserRole.ADMIN, PASSWORD_STAMP));
         return req.getSession(false);
+    }
+
+    private void stubUser(PlatformUserRole role, String status, Instant passwordChangedAt) {
+        Instant now = Instant.now();
+        when(users.findById(1L)).thenReturn(Optional.of(new PlatformUser(
+                1L, "admin", "hash", role, status, passwordChangedAt, now, now)));
     }
 
     private static MockHttpServletRequest request(String method, String uri, int localPort) {

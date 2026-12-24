@@ -11,6 +11,7 @@ const DashboardPage = lazy(() =>
   import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
 const AppsPage = lazy(() => import('../features/apps/AppsPage').then((m) => ({ default: m.AppsPage })));
+const AppUsersPage = lazy(() => import('../features/apps/AppUsersPage').then((m) => ({ default: m.AppUsersPage })));
 const ModelsPage = lazy(() => import('../features/models/ModelsPage').then((m) => ({ default: m.ModelsPage })));
 const AgentsPage = lazy(() => import('../features/agents/AgentsPage').then((m) => ({ default: m.AgentsPage })));
 const ToolsPage = lazy(() => import('../features/tools/ToolsPage').then((m) => ({ default: m.ToolsPage })));
@@ -60,6 +61,7 @@ function AppRoutes() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/apps" element={<AppsPage />} />
+        <Route path="/apps/:appId/users" element={<AppUsersPage />} />
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/agents" element={<AgentsPage />} />
         <Route path="/tools" element={<ToolsPage />} />

@@ -8,4 +8,7 @@ import java.util.Optional;
 public interface AppRepository {
 
     Optional<AppRecord> findByAppId(String appId);
+
+    /** 更新应用业务用户准入模式；只接受 ENFORCED/PASSTHROUGH。 */
+    void updateUserAuthMode(String appId, String userAuthMode);
 }

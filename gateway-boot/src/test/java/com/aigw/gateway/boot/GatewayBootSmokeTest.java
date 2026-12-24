@@ -1,7 +1,10 @@
 package com.aigw.gateway.boot;
 
 import com.aigw.gateway.core.config.GatewayProperties;
+import com.aigw.gateway.core.port.out.AdminAuditRepository;
+import com.aigw.gateway.core.port.out.AppUserRepository;
 import com.aigw.gateway.core.port.out.PlatformUserRepository;
+import com.aigw.gateway.core.port.out.SsoTicketRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +63,15 @@ class GatewayBootSmokeTest {
 
     @MockitoBean
     com.aigw.gateway.core.port.out.InvokeLogRepository invokeLogRepository;
+
+    @MockitoBean
+    AppUserRepository appUserRepository;
+
+    @MockitoBean
+    SsoTicketRepository ssoTicketRepository;
+
+    @MockitoBean
+    AdminAuditRepository adminAuditRepository;
 
     @LocalServerPort
     int businessPort;

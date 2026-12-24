@@ -2,6 +2,7 @@ package com.aigw.gateway.auth;
 
 import com.aigw.gateway.core.config.GatewayProperties;
 import com.aigw.gateway.core.model.PlatformUser;
+import com.aigw.gateway.core.model.PlatformUserRole;
 import com.aigw.gateway.core.port.PasswordHasher;
 import com.aigw.gateway.core.port.out.PlatformUserRepository;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,7 @@ class PlatformUserBootstrapTest {
         assertEquals(1, repository.inserts);
         PlatformUser created = repository.findByUsername("admin").orElseThrow();
         assertEquals(PlatformUser.STATUS_ENABLED, created.status());
+        assertEquals(PlatformUserRole.ADMIN, created.role());
         assertTrue(created.enabled());
         assertFalse(PASSWORD.equals(created.passwordHash()));
         assertTrue(hasher.matches(PASSWORD, created.passwordHash()));
@@ -41,7 +43,7 @@ class PlatformUserBootstrapTest {
     @Test
     void skipsWhenAnyUserExists() {
         FakeRepository repository = new FakeRepository();
-        repository.insert("existing", "h:already-there");
+        repository.insert("existing", "h:already-there", PlatformUserRole.ADMIN);
         GatewayProperties props = new GatewayProperties();
         props.getAdmin().setInitialUser("admin");
         props.getAdmin().setInitialPassword(PASSWORD);
@@ -116,27 +118,27 @@ class PlatformUserBootstrapTest {
         }
 
         @Override
-        public long insert(String username, String passwordHash) {
+        public long insert(String username, String passwordHash, PlatformUserRole role) {
             inserts++;
             long id = rows.size() + 1L;
             Instant now = Instant.now();
-            rows.put(username, new PlatformUser(id, username, passwordHash,
-                    PlatformUser.STATUS_ENABLED, now, now));
+            rows.put(username, new PlatformUser(id, username, passwordHash, role,
+                    PlatformUser.STATUS_ENABLED, null, now, now));
             return id;
         }
 
         @Override
-        public void updatePasswordHash(long id, String passwordHash) {
+        public void updatePasswordHash(long id, String passwordHash, Instant passwordChangedAt) {
             PlatformUser old = findById(id).orElseThrow();
-            rows.put(old.username(), new PlatformUser(old.id(), old.username(), passwordHash,
-                    old.status(), old.createdAt(), old.updatedAt()));
+            rows.put(old.username(), new PlatformUser(old.id(), old.username(), passwordHash, old.role(),
+                    old.status(), passwordChangedAt, old.createdAt(), old.updatedAt()));
         }
 
         @Override
         public void updateStatus(long id, String status) {
             PlatformUser old = findById(id).orElseThrow();
-            rows.put(old.username(), new PlatformUser(old.id(), old.username(), old.passwordHash(),
-                    status, old.createdAt(), old.updatedAt()));
+            rows.put(old.username(), new PlatformUser(old.id(), old.username(), old.passwordHash(), old.role(),
+                    status, old.passwordChangedAt(), old.createdAt(), old.updatedAt()));
         }
 
         @Override
@@ -147,6 +149,18 @@ class PlatformUserBootstrapTest {
                 return false;
             }
             updateStatus(id, "DISABLED");
+            return true;
+        }
+
+        @Override
+        public boolean updateRoleAndStatusUnlessLastEnabledAdmin(long id, PlatformUserRole role, String status) {
+            PlatformUser old = findById(id).orElse(null);
+            if (old == null) {
+                return false;
+            }
+            updateStatus(id, status);
+            rows.put(old.username(), new PlatformUser(old.id(), old.username(), old.passwordHash(), role,
+                    status, old.passwordChangedAt(), old.createdAt(), old.updatedAt()));
             return true;
         }
     }

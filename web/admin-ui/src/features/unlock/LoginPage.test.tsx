@@ -59,6 +59,7 @@ describe('LoginPage', () => {
         jsonResponse(200, {
           userId: 1,
           username: 'admin',
+          role: 'ADMIN',
           csrfToken: 'csrf-123',
         }),
       ),

@@ -1,5 +1,6 @@
 package com.aigw.gateway.boot.web.api.filter;
 
+import com.aigw.gateway.auth.precheck.AppRequestAuthenticatorService;
 import com.aigw.gateway.auth.precheck.ChatPrecheckService;
 import com.aigw.gateway.auth.signature.AppAuthHeaders;
 import com.aigw.gateway.boot.web.support.ErrorResponseWriter;
@@ -57,7 +58,7 @@ public final class ChatPrecheckFilter extends OncePerRequestFilter {
 
             String sourceIp = ipAdapter.resolve(request);
             // 阶段一：验签（覆盖原始 body 字节）
-            ChatPrecheckService.AuthenticatedApp auth = precheckService.authenticate(
+            AppRequestAuthenticatorService.AuthenticatedApp auth = precheckService.authenticate(
                     sourceIp, headers, request.getMethod(), request.getRequestURI(), rawBody,
                     System.currentTimeMillis());
             // 阶段二：验签通过后才解析 body 并做字段语义校验；JSON 非法统一转 40001

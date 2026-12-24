@@ -23,11 +23,14 @@ export interface PageResult<T> {
 }
 
 export type EnabledStatus = 'ENABLED' | 'DISABLED';
+export type PlatformUserRole = 'ADMIN' | 'USER';
+export type AppUserAuthMode = 'ENFORCED' | 'PASSTHROUGH';
 
 export interface AppView {
   appId: string;
   name: string;
   status: EnabledStatus;
+  userAuthMode?: AppUserAuthMode;
   secretMasked?: string;
   ipWhitelist: string[];
   redirectUris: string[];
@@ -143,6 +146,25 @@ export interface TokenStats {
 export interface UserView {
   userId: string;
   username: string;
+  role: PlatformUserRole;
   status: EnabledStatus;
+  passwordChangedAt?: string | null;
   createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AppUserView {
+  id: string;
+  appId: string;
+  openId: string;
+  displayName?: string | null;
+  status: EnabledStatus;
+  platformUserId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AppUserUpsertRequest {
+  displayName?: string | null;
+  status: EnabledStatus;
 }

@@ -1,6 +1,8 @@
 package com.aigw.gateway.boot.config;
 
+import com.aigw.gateway.auth.app.AppUserAdmissionService;
 import com.aigw.gateway.auth.ip.ClientIpResolver;
+import com.aigw.gateway.auth.precheck.AppRequestAuthenticatorService;
 import com.aigw.gateway.auth.precheck.ChatPrecheckService;
 import com.aigw.gateway.auth.signature.ChatRequestAuthenticator;
 import com.aigw.gateway.auth.signature.SignatureVerifier;
@@ -13,7 +15,6 @@ import com.aigw.gateway.core.port.CryptoService;
 import com.aigw.gateway.core.port.NonceStore;
 import com.aigw.gateway.core.port.RateLimitService;
 import com.aigw.gateway.core.port.out.AgentRepository;
-import com.aigw.gateway.core.port.out.AppRepository;
 import com.aigw.gateway.core.port.out.InvokeLogRepository;
 import com.aigw.gateway.core.port.out.ModelConfigRepository;
 import com.aigw.gateway.core.spi.TokenEstimator;
@@ -72,13 +73,11 @@ public class ChatConfiguration {
     }
 
     @Bean
-    ChatPrecheckService chatPrecheckService(GatewayProperties properties, AppRepository apps,
+    ChatPrecheckService chatPrecheckService(AppRequestAuthenticatorService appAuth,
+                                            AppUserAdmissionService admission,
                                             AgentRepository agents, ModelConfigRepository models,
-                                            CryptoService crypto, RateLimitService rateLimitService,
-                                            SignatureVerifier verifier, ChatRequestAuthenticator authenticator,
                                             IdGenerator idGenerator) {
-        return new ChatPrecheckService(properties, apps, agents, models, crypto, rateLimitService,
-                verifier, authenticator, idGenerator);
+        return new ChatPrecheckService(appAuth, admission, agents, models, idGenerator);
     }
 
     @Bean

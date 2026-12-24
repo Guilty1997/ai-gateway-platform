@@ -32,6 +32,11 @@ public final class MetricsNames {
     public static final String IDEMPOTENCY_DECISIONS = "gateway_idempotency_decisions_total";
     public static final String RETENTION_CLEANUP_ROWS = "gateway_retention_cleanup_rows_total";
     public static final String ADMIN_AUDIT_FAILURES = "gateway_admin_audit_failures_total";
+    public static final String APP_USER_ADMISSION_REJECTED = "gateway_app_user_admission_rejected_total";
+    public static final String APP_USER_PASSTHROUGH = "gateway_app_user_passthrough_total";
+    public static final String APP_USER_SYNC_REQUESTS = "gateway_app_user_sync_requests_total";
+    public static final String APP_USER_SYNC_USERS = "gateway_app_user_sync_users_total";
+    public static final String ADMIN_AUTH_REJECTED = "gateway_admin_auth_rejected_total";
 
     private MetricsNames() {
     }

@@ -15,7 +15,7 @@ import java.util.Base64;
 @Component
 public class AdminSessionStore {
 
-    private static final String SESSION_KEY = "aigw.admin.session";
+    public static final String ADMIN_PRINCIPAL_ATTRIBUTE = "adminPrincipal";
     private static final String CSRF_KEY = "aigw.admin.csrf";
     private static final int CSRF_TOKEN_BYTES = 32;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -24,14 +24,14 @@ public class AdminSessionStore {
     public String establish(HttpServletRequest request, AdminSession adminSession) {
         HttpSession session = request.getSession(true);
         request.changeSessionId();
-        session.setAttribute(SESSION_KEY, adminSession);
+        session.setAttribute(ADMIN_PRINCIPAL_ATTRIBUTE, adminSession);
         String csrf = newCsrfToken();
         session.setAttribute(CSRF_KEY, csrf);
         return csrf;
     }
 
     public AdminSession get(HttpSession session) {
-        Object value = session.getAttribute(SESSION_KEY);
+        Object value = session.getAttribute(ADMIN_PRINCIPAL_ATTRIBUTE);
         return value instanceof AdminSession s ? s : null;
     }
 
@@ -41,7 +41,9 @@ public class AdminSessionStore {
     }
 
     public void clear(HttpSession session) {
-        session.invalidate();
+        // 只清理管理员身份，不能影响同一 HttpSession 中的 SSO principal。
+        session.removeAttribute(ADMIN_PRINCIPAL_ATTRIBUTE);
+        session.removeAttribute(CSRF_KEY);
     }
 
     private static String newCsrfToken() {

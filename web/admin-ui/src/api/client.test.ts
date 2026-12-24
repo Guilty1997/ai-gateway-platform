@@ -19,12 +19,12 @@ describe('管理端 API 客户端', () => {
   it('登录成功写入身份与 CSRF token，凭据不带 Bearer 且不使用 localStorage', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(jsonResponse(200, { userId: 1, username: 'admin', csrfToken: 'csrf-1' }));
+      .mockResolvedValue(jsonResponse(200, { userId: 1, username: 'admin', role: 'ADMIN', csrfToken: 'csrf-1' }));
     vi.stubGlobal('fetch', fetchMock);
 
     const identity = await login('admin', 'InitPass123456');
 
-    expect(identity).toEqual({ userId: 1, username: 'admin', csrfToken: 'csrf-1' });
+    expect(identity).toEqual({ userId: 1, username: 'admin', role: 'ADMIN', csrfToken: 'csrf-1' });
     expect(getIdentity()).toEqual(identity);
     expect(getCsrfToken()).toBe('csrf-1');
     expect(localStorage.length).toBe(0);
@@ -38,7 +38,7 @@ describe('管理端 API 客户端', () => {
   });
 
   it('写请求自动带 X-CSRF-Token，GET 请求不带', async () => {
-    setIdentity({ userId: 1, username: 'admin', csrfToken: 'csrf-1' });
+    setIdentity({ userId: 1, username: 'admin', role: 'ADMIN', csrfToken: 'csrf-1' });
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { ok: true }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -52,7 +52,7 @@ describe('管理端 API 客户端', () => {
   });
 
   it('业务请求 401 时清空登录态并触发跳登录', async () => {
-    setIdentity({ userId: 1, username: 'admin', csrfToken: 'csrf-1' });
+    setIdentity({ userId: 1, username: 'admin', role: 'ADMIN', csrfToken: 'csrf-1' });
     const unauthorized = vi.fn();
     setUnauthorizedHandler(unauthorized);
     vi.stubGlobal(

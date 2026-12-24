@@ -35,12 +35,13 @@ export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const identity = useAdminIdentity();
+  const selectedKey = location.pathname.startsWith('/apps/') ? '/apps' : location.pathname;
 
   return (
     <AntLayout style={{ minHeight: '100%' }}>
       <Sider width={216} theme="light" style={{ borderRight: '1px solid #f0f0f0' }}>
         <div style={{ height: 56, display: 'grid', placeItems: 'center', fontWeight: 600 }}>AI 网关管理台</div>
-        <Menu mode="inline" items={items} selectedKeys={[location.pathname]} onClick={({ key }) => navigate(key)} />
+        <Menu mode="inline" items={items} selectedKeys={[selectedKey]} onClick={({ key }) => navigate(key)} />
       </Sider>
       <AntLayout>
         <Header

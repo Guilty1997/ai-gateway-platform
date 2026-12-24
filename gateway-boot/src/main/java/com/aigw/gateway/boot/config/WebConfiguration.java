@@ -1,16 +1,21 @@
 package com.aigw.gateway.boot.config;
 
 import com.aigw.gateway.auth.PlatformUserBootstrap;
+import com.aigw.gateway.auth.app.AppUserSyncService;
 import com.aigw.gateway.auth.precheck.ChatPrecheckService;
 import com.aigw.gateway.boot.web.admin.AdminAuthFilter;
 import com.aigw.gateway.boot.web.admin.AdminPortGuardFilter;
 import com.aigw.gateway.boot.web.admin.AdminSessionStore;
+import com.aigw.gateway.boot.web.api.filter.AppUserSyncFilter;
 import com.aigw.gateway.boot.web.api.filter.ChatPrecheckFilter;
 import com.aigw.gateway.boot.web.api.filter.RawBodyCachingFilter;
 import com.aigw.gateway.boot.web.api.filter.ServletClientIpAdapter;
+import com.aigw.gateway.boot.web.sso.SsoSecurityFilter;
+import com.aigw.gateway.boot.web.sso.SsoSessionStore;
 import com.aigw.gateway.core.config.GatewayProperties;
 import com.aigw.gateway.core.port.PasswordHasher;
 import com.aigw.gateway.core.port.out.PlatformUserRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,9 +41,12 @@ public class WebConfiguration {
 
     @Bean
     FilterRegistrationBean<AdminAuthFilter> adminAuthFilter(GatewayProperties properties,
-                                                           AdminSessionStore sessions) {
+                                                           AdminSessionStore sessions,
+                                                           PlatformUserRepository users,
+                                                           MeterRegistry meterRegistry) {
         FilterRegistrationBean<AdminAuthFilter> registration =
-                new FilterRegistrationBean<>(new AdminAuthFilter(properties.getAdmin().getPort(), sessions));
+                new FilterRegistrationBean<>(new AdminAuthFilter(
+                        properties.getAdmin().getPort(), sessions, users, meterRegistry));
         registration.setName("adminAuthFilter");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
         registration.addUrlPatterns("/admin", "/admin/*");
@@ -57,7 +65,7 @@ public class WebConfiguration {
                 new FilterRegistrationBean<>(new RawBodyCachingFilter());
         registration.setName("rawBodyCachingFilter");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 30);
-        registration.addUrlPatterns("/api/ai/chat");
+        registration.addUrlPatterns("/api/ai/chat", "/api/app/users/sync");
         return registration;
     }
 
@@ -69,6 +77,27 @@ public class WebConfiguration {
         registration.setName("chatPrecheckFilter");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 40);
         registration.addUrlPatterns("/api/ai/chat");
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<AppUserSyncFilter> appUserSyncFilter(AppUserSyncService syncService,
+                                                                ServletClientIpAdapter ipAdapter) {
+        FilterRegistrationBean<AppUserSyncFilter> registration =
+                new FilterRegistrationBean<>(new AppUserSyncFilter(syncService, ipAdapter));
+        registration.setName("appUserSyncFilter");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 40);
+        registration.addUrlPatterns("/api/app/users/sync");
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<SsoSecurityFilter> ssoSecurityFilter(SsoSessionStore sessions) {
+        FilterRegistrationBean<SsoSecurityFilter> registration =
+                new FilterRegistrationBean<>(new SsoSecurityFilter(sessions));
+        registration.setName("ssoSecurityFilter");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 40);
+        registration.addUrlPatterns("/sso/*");
         return registration;
     }
 }
